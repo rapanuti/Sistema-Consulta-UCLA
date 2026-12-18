@@ -25,7 +25,7 @@ Dompdf (PDF del diploma) y chillerlan/php-qrcode (código QR).
 | 2.3 Diseñador | Plantillas base por organización e institucionales; diseño propio de cada cohorte con elementos que se arrastran, firmantes por casilla y versiones | ✅ Lista |
 | 2.4 Emisión | Libros de registro, preparación, aval en el portal de la aliada, emisión en lote con libro/folio/renglón, PDF con QR y huella, anulación y reemisión | ✅ Lista |
 | 2.5 Parte pública | Verificación por QR, enlace o código; PDF, LinkedIn y copiar enlace; búsqueda por cédula completa | ✅ Lista |
-| 2.6 Pantallas de error | 404, 403, 500, sesión vencida, mantenimiento; diploma anulado o no encontrado | Pendiente |
+| 2.6 Pantallas de error | 404, 403, 500 con código de referencia, sesión vencida por inactividad, modo mantenimiento | ✅ Lista |
 
 Documentación:
 
@@ -71,12 +71,25 @@ Documentación:
    Abra http://127.0.0.1:8080. El usuario inicial es el que trae `ucla_system.sql`;
    cambie su contraseña antes de usar el sistema con datos reales.
 
+## Mantenimiento
+
+Antes de migrar o restaurar la base en un servidor con usuarios:
+
+```bash
+php database/maintenance.php on "Volvemos a las 3:00 p. m."   # todo el sitio muestra el aviso (503)
+php database/maintenance.php off
+```
+
+Si un usuario ve «Algo salió mal», la pantalla le da un **código de referencia**; búsquelo en el log de PHP
+(`[ucla] ref <código>`) para ver el error técnico. La sesión se cierra tras `SESSION_IDLE_MINUTES` minutos sin
+actividad (120 por defecto).
+
 ## Pruebas
 
 Con el servidor en marcha (crea registros de prueba con prefijo `ZZ`; úsela solo en desarrollo):
 
 ```bash
-./tests/smoke.sh        # recorre las pantallas por HTTP (214 comprobaciones)
+./tests/smoke.sh        # recorre las pantallas por HTTP (226 comprobaciones)
 php tests/db_test.php   # reglas del modelo e importación (73 comprobaciones)
 ```
 

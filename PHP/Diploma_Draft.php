@@ -12,8 +12,7 @@ if (!is_logged_in() || (!is_staff() && !partner_roles((int) $_SESSION['Id_User']
 }
 $draft = find_draft_for_user((string) ($_GET['draft'] ?? ''));
 if ($draft === null) {
-    http_response_code(404);
-    exit('Diploma no encontrado.');
+    error_page(404, 'El diploma no existe o no le corresponde revisarlo.');
 }
 $template = db_one('SELECT page_size, orientation FROM certificate_templates WHERE id = ?', [$draft['template_id']]);
 [$w, $h] = page_dimensions($template['page_size'], $template['orientation']);

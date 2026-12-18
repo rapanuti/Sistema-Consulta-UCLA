@@ -10,8 +10,7 @@ require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/uploads.php';
 
 if (!is_logged_in() || !is_staff()) {
-    http_response_code(403);
-    exit;
+    error_page(403);
 }
 
 $sources = [
@@ -27,8 +26,7 @@ foreach ($sources as $param => $sql) {
         if ($row !== null && $row['path'] !== null) {
             send_stored_file($row['path']);
         }
-        http_response_code(404);
-        exit;
+        error_page(404);
     }
 }
 
@@ -39,4 +37,4 @@ if (is_string($signer) && ctype_digit($signer)) {
         send_stored_file($row['signature_path']);
     }
 }
-http_response_code(404);
+error_page(404);

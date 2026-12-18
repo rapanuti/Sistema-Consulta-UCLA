@@ -1,6 +1,13 @@
 # Apache: no servir configuración, código interno ni documentación.
 Options -Indexes
 
+# Pantallas de error del sistema. Si el sitio no está en la raíz del dominio, anteponga su carpeta
+# (la misma de APP_BASE_URL), p. ej. /diplomas/Error.php.
+ErrorDocument 400 /Error.php
+ErrorDocument 403 /Error.php
+ErrorDocument 404 /Error.php
+ErrorDocument 405 /Error.php
+
 <FilesMatch "^\.">
     Require all denied
 </FilesMatch>

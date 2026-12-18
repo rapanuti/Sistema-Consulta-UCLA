@@ -71,6 +71,7 @@ if (!$isStaff && !partner_roles((int) $row['Id_User'])) {
 session_regenerate_id(true);
 unset($_SESSION['csrf_token']);
 $_SESSION['Id_User'] = (int) $row['Id_User'];
+$_SESSION['last_activity'] = time();
 $_SESSION['User_Name'] = $row['User_Name'];
 $_SESSION['User_LastName'] = $row['User_LastName'];
 $_SESSION['Email'] = $row['Email'];

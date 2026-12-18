@@ -91,8 +91,7 @@ function send_stored_file(string $relative): never
     $path = realpath(storage_root() . '/' . $relative);
     $root = realpath(storage_root());
     if ($path === false || $root === false || !str_starts_with($path, $root . DIRECTORY_SEPARATOR) || !is_file($path)) {
-        http_response_code(404);
-        exit;
+        error_page(404);
     }
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path);
     header('Content-Type: ' . (isset(UPLOAD_TYPES[$mime]) ? $mime : 'application/octet-stream'));
@@ -100,6 +99,9 @@ function send_stored_file(string $relative): never
     header('Cache-Control: private, max-age=3600');
     header('X-Content-Type-Options: nosniff');
     header("Content-Security-Policy: default-src 'none'");
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
     readfile($path);
     exit;
 }

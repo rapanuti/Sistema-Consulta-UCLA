@@ -43,6 +43,7 @@ $appDebug = env('APP_DEBUG', '0') === '1';
 ini_set('display_errors', $appDebug ? '1' : '0');
 ini_set('log_errors', '1');
 error_reporting(E_ALL);
+require_once __DIR__ . '/errors.php';
 
 // ---------- Base de datos ----------
 
@@ -103,6 +104,17 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
+// Cierre de sesión por inactividad: el panel no queda abierto en un equipo compartido.
+if (isset($_SESSION['Id_User'])) {
+    $idle = max(300, (int) env('SESSION_IDLE_MINUTES', '120') * 60);
+    if (isset($_SESSION['last_activity']) && time() - (int) $_SESSION['last_activity'] > $idle) {
+        $_SESSION = ['session_expired' => true];
+        session_regenerate_id(true);
+    } else {
+        $_SESSION['last_activity'] = time();
+    }
+}
+
 /** Ruta relativa a la raíz del sitio, válida desde cualquier carpeta. */
 function url(string $path): string
 {
@@ -124,7 +136,11 @@ function is_logged_in(): bool
 function require_login(): void
 {
     if (!is_logged_in()) {
-        flash('error', 'Debe iniciar sesión para acceder.');
+        $expired = !empty($_SESSION['session_expired']);
+        unset($_SESSION['session_expired']);
+        flash($expired ? 'warning' : 'error', $expired
+            ? 'Su sesión se cerró por inactividad. Inicie sesión de nuevo; si estaba llenando un formulario, vuelva a enviarlo.'
+            : 'Debe iniciar sesión para acceder.');
         redirect('Login.php');
     }
     // El panel es del personal de la UCLA; los usuarios de aliadas tendrán su propio portal.
@@ -222,3 +238,9 @@ function valid_date_or_null(string $value, string $label, array &$errors): ?stri
 
 require_once __DIR__ . '/audit.php';
 require_once __DIR__ . '/permissions.php';
+
+// Modo mantenimiento (database/maintenance.php on|off): toda página responde 503. La línea de comandos sigue funcionando.
+if (PHP_SAPI !== 'cli' && is_file(maintenance_flag())) {
+    $note = trim((string) @file_get_contents(maintenance_flag()));
+    error_page(503, $note !== '' ? $note : null);
+}

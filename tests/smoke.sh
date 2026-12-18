@@ -17,7 +17,7 @@ TEST_PASS="${TEST_PASS:-root}"
 SERVER_LOG="${SERVER_LOG:-}"
 JAR="$(mktemp)"
 PAGE="$(mktemp)"
-trap 'rm -f "$JAR" "$PAGE"' EXIT
+trap 'rm -f "$JAR" "$PAGE"; [ -n "${MAINT_ON:-}" ] && php database/maintenance.php off > /dev/null' EXIT
 
 PASS=0
 FAIL=0
@@ -543,6 +543,36 @@ for pair in "study_types:$ST" "attached_units:$UN" "academy:$AC" "associates:$AS
     post Configuration/Process_Academic_Data.php "catalog=${pair%%:*}" "id=${pair##*:}" action=delete > /dev/null
 done
 check "Baja lógica de catálogos" "$(q "SELECT Status FROM study_types WHERE Id_Study_Types = ?" "$ST")" "Inactive"
+
+echo "Pantallas de error"
+check "Dirección inexistente: pantalla 404 del sistema" "$(get no-existe-$TAG.php | cut -d' ' -f1)" "404"
+grep -q "Página no encontrada" "$PAGE" && grep -q 'href="[^"]*PHP/Dashboard.php"' "$PAGE" && ok "La 404 con sesión ofrece volver al inicio" || bad "La 404 con sesión ofrece volver al inicio"
+check "Código interno bloqueado con la misma pantalla" "$(get includes/bootstrap.php | cut -d' ' -f1)" "404"
+grep -q "Página no encontrada" "$PAGE" && ok "Sin revelar que el archivo existe" || bad "Sin revelar que el archivo existe"
+check "Plantilla ajena: pantalla 404" "$(get "PHP/Template_Preview.php?id=999999999" | cut -d' ' -f1)" "404"
+check "Diploma sin sesión: pantalla 403" "$(curl -s -o "$PAGE" -w '%{http_code}' "$BASE_URL/PHP/Certificate_File.php?id=1")" "403"
+grep -q "No tiene permiso" "$PAGE" && grep -q "Iniciar sesión" "$PAGE" && ok "La 403 sin sesión ofrece iniciar sesión" || bad "La 403 sin sesión ofrece iniciar sesión"
+if [ "$BASE_URL" = "http://127.0.0.1:8080" ] || [ "$BASE_URL" = "http://localhost:8080" ]; then
+    MAINT_ON=1; php database/maintenance.php on "Volvemos pronto $TAG" > /dev/null
+    check "Mantenimiento: todo responde 503" "$(curl -s -o "$PAGE" -w '%{http_code}' "$BASE_URL/Login.php") $(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/Verify.php")" "503 503"
+    grep -q "Volvemos pronto $TAG" "$PAGE" && ok "Mantenimiento muestra el aviso" || bad "Mantenimiento muestra el aviso"
+    php database/maintenance.php off > /dev/null; MAINT_ON=
+    check "Al salir de mantenimiento vuelve a funcionar" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/Login.php")" "200"
+    # Sesión vencida: se envejece el archivo de la sesión del servidor
+    SID="$(awk '$6 == "ucla_session" {print $7}' "$JAR")"
+    SFILE="$(php -r 'echo session_save_path() ?: sys_get_temp_dir();')/sess_$SID"
+    if [ -n "$SID" ] && [ -w "$SFILE" ]; then
+        perl -pi -e 's/last_activity\|i:\d+/last_activity|i:1/' "$SFILE"
+        check "Sesión inactiva: vuelve al inicio de sesión" "$(get PHP/Dashboard.php)" "302 $BASE_URL/Login.php"
+        get Login.php > /dev/null
+        grep -q "se cerró por inactividad" "$PAGE" && ok "Explica que la sesión venció" || bad "Explica que la sesión venció"
+        login_again=1
+    fi
+fi
+if [ -n "${login_again:-}" ]; then
+    t="$(login_token)"
+    curl -s -b "$JAR" -c "$JAR" -o /dev/null --data-urlencode "csrf_token=$t" --data-urlencode "User=$TEST_USER" --data-urlencode "Password=$TEST_PASS" "$BASE_URL/Configuration/Login.php"
+fi
 
 echo "Cierre de sesión"
 check "Cerrar sesión por GET no la cierra" "$(get PHP/Sign_Out.php)" "302 $BASE_URL/PHP/Dashboard.php"

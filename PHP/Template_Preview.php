@@ -25,8 +25,7 @@ if ($template !== null && $template['cohort_id'] !== null) {
     }
 }
 if ($template === null) {
-    http_response_code(404);
-    exit('Plantilla no encontrada.');
+    error_page(404, 'La plantilla no existe o no pertenece a sus organizaciones.');
 }
 
 $signers = [];

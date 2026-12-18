@@ -62,3 +62,10 @@ body.public {
     letter-spacing: 0.1em;
     text-transform: uppercase;
 }
+
+/* Pantallas de error */
+.error-card { max-width: 520px; }
+.error-icon { font-size: 3rem; line-height: 1; margin-bottom: 0.5rem; color: #0071e3; }
+.error-icon.error-500 { color: #d70015; }
+.error-icon.error-503, .error-icon.error-429 { color: #b25000; }
+.error-status { font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: #86868b; }

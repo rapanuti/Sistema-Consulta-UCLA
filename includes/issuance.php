@@ -569,15 +569,18 @@ function send_certificate_pdf(array $certificate, bool $inline = false): never
 {
     $path = storage_root() . '/' . $certificate['pdf_path'];
     if ($certificate['pdf_path'] === null || !is_file($path) || !hash_equals((string) $certificate['pdf_sha256'], hash_file('sha256', $path))) {
-        error_log('[ucla] PDF ausente o alterado: certificado ' . $certificate['id']);
-        http_response_code(500);
-        exit('El archivo del diploma no coincide con el emitido. Avise a la organización que lo emitió.');
+        $reference = strtoupper(bin2hex(random_bytes(4)));
+        error_log('[ucla] ref ' . $reference . ' PDF ausente o alterado: certificado ' . $certificate['id']);
+        error_page(500, 'El archivo del diploma no coincide con el emitido, así que no se entrega. Avise a la organización que lo emitió con el código de referencia.', $reference);
     }
     header('Content-Type: application/pdf');
     header('Content-Length: ' . filesize($path));
     header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="diploma-' . $certificate['verification_code'] . '.pdf"');
     header('Cache-Control: private, no-store');
     header('X-Content-Type-Options: nosniff');
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
     readfile($path);
     exit;
 }
