@@ -1,122 +1,276 @@
+<div align="center">
+
+<img src="Images/logo_UCLA.png" alt="Escudo de la UCLA" width="96">
+
 # Sistema de Consulta UCLA
 
-Sistema para que la **UCLA** registre cursos, diplomados y otros estudios, y emita **diplomas
-verificables en la web**. La UCLA es siempre la institución principal; a su lado participan:
+**Diplomas verificables para la Universidad Centroccidental «Lisandro Alvarado»**
 
-- **Organizaciones de la universidad** (decanatos, direcciones, rectorado…), que ofrecen los programas.
-- **Organizaciones aliadas** (academias acreditadas, con código único), que dictan cursos y los
-  **avalan**; cada aliada decide si su aval es obligatorio para emitir.
-- **Coorganizadores** (fundaciones, asociaciones), que organizan junto con la UCLA y no avalan.
+Registra programas y cohortes, emite diplomas con firma, QR y número de registro,
+y permite que cualquiera compruebe en segundos si un diploma es auténtico.
 
-Cada diploma tendrá un diseño propio por curso, firmas académicas y de la aliada, PDF, código QR,
-página pública de verificación, botón para agregarlo a LinkedIn y búsqueda pública por cédula.
+![PHP 8.1+](https://img.shields.io/badge/PHP-8.1%2B-777BB4?logo=php&logoColor=white)
+![MariaDB 10.4+](https://img.shields.io/badge/MariaDB-10.4%2B-003545?logo=mariadb&logoColor=white)
+![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
+![Sin framework](https://img.shields.io/badge/framework-ninguno-lightgrey)
+![Pruebas](https://img.shields.io/badge/pruebas-309%20comprobaciones-2ea44f)
 
-PHP 8.1+ sin framework, MariaDB 10.4+ (o MySQL 8) y Bootstrap 5. Dependencias con Composer:
-Dompdf (PDF del diploma) y chillerlan/php-qrcode (código QR).
+[Funcionalidades](#-funcionalidades) ·
+[Cómo funciona](#-cómo-funciona) ·
+[Inicio rápido](#-inicio-rápido) ·
+[Configuración](#-configuración) ·
+[Pruebas](#-pruebas) ·
+[Documentación](#-documentación)
 
-## Estado y hoja de ruta
+</div>
 
-| Fase | Contenido | Estado |
-|---|---|---|
-| 0. Estabilización | Seguridad (CSRF, contraseñas, sesiones, consultas preparadas), errores corregidos, tema tipo macOS | ✅ Hecha |
-| 1. Modelo de datos | Esquema nuevo junto al heredado, importador repetible, certificados y bitácora inmutables, auditoría | ✅ Hecha |
-| 2.1 Modelo de diplomas | Aliadas con código, usuarios de aliadas, dos bancos de firmas, diseño por curso, aval antes de emitir | ✅ Hecha |
-| 2.2 Administración | Pantallas sobre el modelo nuevo: aliadas, usuarios, firmantes, programas, cohortes, participantes (también por CSV) | ✅ Lista |
-| 2.3 Diseñador | Plantillas base por organización e institucionales; diseño propio de cada cohorte con elementos que se arrastran, firmantes por casilla y versiones | ✅ Lista |
-| 2.4 Emisión | Libros de registro, preparación, aval en el portal de la aliada, emisión en lote con libro/folio/renglón, PDF con QR y huella, anulación y reemisión | ✅ Lista |
-| 2.5 Parte pública | Verificación por QR, enlace o código; PDF, LinkedIn y copiar enlace; búsqueda por cédula completa | ✅ Lista |
-| 2.6 Pantallas de error | 404, 403, 500 con código de referencia, sesión vencida por inactividad, modo mantenimiento | ✅ Lista |
-| Logos | Carga de los logos de la UCLA, sus organizaciones y las aliadas (`PHP/Logos.php`), usados en el diseñador, la vista previa y el PDF | ✅ Listo |
-| Retiro de lo heredado | Pantallas de «datos académicos» y «estudios» reemplazadas por Catálogos y Programas; panel principal sobre el modelo nuevo; las direcciones viejas redirigen | ✅ Listo |
+---
 
-Documentación:
+## 🎓 ¿Qué es?
 
-- [docs/DIAGNOSTICO.md](docs/DIAGNOSTICO.md): errores encontrados y análisis académico y archivístico.
-- [docs/MODELO_DATOS.md](docs/MODELO_DATOS.md): tablas, diagrama, correspondencia con las tablas heredadas.
-- [docs/PLAN_FASE_2.md](docs/PLAN_FASE_2.md): requisitos, etapas y decisiones de la fase 2.
+La **UCLA** es siempre la institución principal de cada diploma. A su lado participan:
 
-## Puesta en marcha (desarrollo)
+| Quién | Qué hace |
+|---|---|
+| 🏛️ **Organizaciones de la universidad** | Decanatos, direcciones, rectorado… Ofrecen los programas. |
+| 🤝 **Organizaciones aliadas** | Academias acreditadas con código único. Dictan cursos y los **avalan**; cada una decide si su aval es obligatorio. |
+| 🧩 **Coorganizadores** | Fundaciones y asociaciones que organizan junto con la UCLA. No avalan. |
 
-1. Base de datos. Con Docker:
+La UCLA también puede emitir diplomas sola, sin ninguna aliada.
 
-   ```bash
-   docker run -d --name ucla-db -p 127.0.0.1:3307:3306 \
-     -e MARIADB_ROOT_PASSWORD=ucla_dev -e MARIADB_DATABASE=ucla_system \
-     -v "$PWD/ucla_system.sql:/docker-entrypoint-initdb.d/ucla_system.sql:ro" mariadb:10.11
-   ```
+## ✨ Funcionalidades
 
-2. Configuración: copie `.env.example` como `.env` y complete los datos de la base
-   (con el contenedor anterior: puerto `3307`, usuario `root`, clave `ucla_dev`).
+<table>
+<tr>
+<td width="50%" valign="top">
 
-3. Dependencias (Composer 2):
+**🖋️ Diseño de diplomas**
+- Plantillas base por organización
+- Diseño propio por cohorte, con elementos que se arrastran: textos con campos (`{nombre}`, `{horas}`…), firmas, logos y QR
+- Versiones: un diseño guardado no se modifica
+- Dos bancos de firmas: académicas y de cada aliada
 
-   ```bash
-   composer install
-   ```
+</td>
+<td width="50%" valign="top">
 
-4. Migraciones e importación al modelo nuevo (ver [docs/MODELO_DATOS.md](docs/MODELO_DATOS.md)):
+**📜 Emisión**
+- Participantes uno a uno o por CSV
+- Aval en el portal propio de cada aliada
+- Emisión en lote, todo o nada
+- Libro, folio y renglón; número de registro `ORG-AÑO-00001`
+- PDF con QR y huella SHA-256
+- Anulación con motivo y reemisión enlazada
 
-   ```bash
-   php database/migrate.php
-   php database/import_legacy.php
-   ```
+</td>
+</tr>
+<tr>
+<td valign="top">
 
-   El importador se puede repetir: agrega lo que falte y **no toca lo ya importado**, porque desde el
-   retiro de las pantallas heredadas los datos se corrigen en el modelo nuevo. `--refresh` vuelve a
-   copiar todo desde las tablas heredadas y pisa esas correcciones: úselo solo sobre una base nueva.
+**🔎 Verificación pública**
+- Por QR, enlace o código impreso (`XXXX-XXXX-XX`)
+- Estado claro: válido o anulado, con fecha
+- Cédula enmascarada (`V-•••••162`)
+- Descargar PDF, agregar a LinkedIn y copiar enlace
+- Búsqueda por cédula completa, con límite por IP
 
-   En un servidor con datos, **respalde la base antes de migrar**: MariaDB no deshace los
-   cambios de estructura, y una migración que falla a mitad deja la base a medio cambiar.
+</td>
+<td valign="top">
 
-5. Servidor:
+**🛡️ Seguridad y trazabilidad**
+- CSRF, contraseñas con hash, consultas preparadas
+- Permisos por institución, organización o aliada
+- Diplomas emitidos y bitácora inmutables
+- Pantallas de error con código de referencia
+- Cierre de sesión por inactividad y modo mantenimiento
 
-   ```bash
-   php -S 127.0.0.1:8080 router.php
-   ```
+</td>
+</tr>
+</table>
 
-   Abra http://127.0.0.1:8080. El usuario inicial es el que trae `ucla_system.sql`;
-   cambie su contraseña antes de usar el sistema con datos reales.
+## 🔄 Cómo funciona
 
-## Mantenimiento
+```mermaid
+flowchart LR
+    A[Programa y cohorte] --> B[Participantes]
+    B --> C[Diseño del diploma]
+    C --> D[Preparar diplomas]
+    D -->|aval obligatorio| E[Portal de la aliada]
+    E -->|avala| F[Listos]
+    E -->|rechaza con motivo| D
+    D -->|sin aval| F
+    F --> G[Emitir: libro, folio y PDF con QR]
+    G --> H[Verificación pública]
+```
 
-Antes de migrar o restaurar la base en un servidor con usuarios:
+Cada diploma emitido guarda una copia de todo lo que dice (datos, diseño, firmas y logos),
+así que su PDF se puede volver a dibujar idéntico aunque después cambien los datos.
+
+## 🗺️ Estado
+
+| Etapa | Contenido | |
+|---|---|:-:|
+| **0** · Estabilización | Seguridad, errores corregidos, tema tipo macOS | ✅ |
+| **1** · Modelo de datos | Esquema nuevo, importador repetible, certificados y bitácora inmutables | ✅ |
+| **2.1** · Modelo de diplomas | Aliadas con código, usuarios de aliadas, dos bancos de firmas, aval | ✅ |
+| **2.2** · Administración | Aliadas, usuarios, firmantes, programas, cohortes y participantes | ✅ |
+| **2.3** · Diseñador | Plantillas base y diseño por cohorte con versiones | ✅ |
+| **2.4** · Emisión | Libros de registro, aval, emisión en lote, PDF, anulación y reemisión | ✅ |
+| **2.5** · Parte pública | Verificación, LinkedIn y búsqueda por cédula | ✅ |
+| **2.6** · Pantallas de error | 404, 403, 500, sesión vencida y mantenimiento | ✅ |
+| Logos | UCLA, organizaciones y aliadas | ✅ |
+| Retiro de lo heredado | Catálogos y programas en el modelo nuevo | ✅ |
+
+> [!IMPORTANT]
+> **Antes de emitir diplomas reales** falta definir el **dominio público** (`PUBLIC_BASE_URL`):
+> va impreso en el QR de cada diploma y no puede cambiar después.
+
+## 🚀 Inicio rápido
+
+**Requisitos:** PHP 8.1+ con `gd`, `mysqli`, `mbstring`, `dom` y `fileinfo` · Composer 2 · MariaDB 10.4+ (o MySQL 8) · Docker (opcional).
+
+**1. Base de datos** (con Docker):
 
 ```bash
-php database/maintenance.php on "Volvemos a las 3:00 p. m."   # todo el sitio muestra el aviso (503)
+docker run -d --name ucla-db -p 127.0.0.1:3307:3306 \
+  -e MARIADB_ROOT_PASSWORD=ucla_dev -e MARIADB_DATABASE=ucla_system \
+  -v "$PWD/ucla_system.sql:/docker-entrypoint-initdb.d/ucla_system.sql:ro" mariadb:10.11
+```
+
+**2. Configuración:** copie `.env.example` como `.env` y complete la base
+(con el contenedor anterior: puerto `3307`, usuario `root`, clave `ucla_dev`).
+
+```bash
+cp .env.example .env
+```
+
+**3. Dependencias:**
+
+```bash
+composer install
+```
+
+**4. Migraciones e importación** al modelo nuevo:
+
+```bash
+php database/migrate.php
+php database/import_legacy.php
+```
+
+**5. Servidor:**
+
+```bash
+php -S 127.0.0.1:8080 router.php
+```
+
+Abra <http://127.0.0.1:8080>. El usuario inicial es el que trae `ucla_system.sql`:
+**cambie su contraseña** antes de usar el sistema con datos reales.
+
+<details>
+<summary><b>Sobre el importador y las migraciones</b></summary>
+
+<br>
+
+- El importador se puede repetir: agrega lo que falte y **no toca lo ya importado**, porque los datos
+  se corrigen en el modelo nuevo. `--refresh` vuelve a copiar todo desde las tablas heredadas y pisa
+  esas correcciones: úselo solo sobre una base nueva. `--dry-run` muestra qué haría sin guardar.
+- En un servidor con datos, **respalde la base antes de migrar**: MariaDB no deshace los cambios de
+  estructura, y una migración que falla a mitad deja la base a medio cambiar.
+
+</details>
+
+## ⚙️ Configuración
+
+Variables de `.env`:
+
+| Variable | Para qué sirve |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME` | Conexión a la base de datos |
+| `PUBLIC_BASE_URL` | Dirección pública del sitio. **Va en el QR de cada diploma y no cambia después de emitido** |
+| `APP_BASE_URL` | Carpeta del sitio si no está en la raíz del dominio (p. ej. `/diplomas`) |
+| `SESSION_IDLE_MINUTES` | Minutos sin actividad antes de cerrar la sesión (120 por defecto) |
+| `LINKEDIN_ORGANIZATION_ID` | Número de la página de la UCLA en LinkedIn, para mostrar su logo en el perfil |
+| `APP_DEBUG` | `1` solo en desarrollo: muestra el detalle de los errores |
+
+## 🧰 Operación
+
+**Modo mantenimiento**, antes de migrar o restaurar la base en un servidor con usuarios:
+
+```bash
+php database/maintenance.php on "Volvemos a las 3:00 p. m."
+```
+
+```bash
 php database/maintenance.php off
 ```
 
-Si un usuario ve «Algo salió mal», la pantalla le da un **código de referencia**; búsquelo en el log de PHP
-(`[ucla] ref <código>`) para ver el error técnico. La sesión se cierra tras `SESSION_IDLE_MINUTES` minutos sin
-actividad (120 por defecto).
+**Errores:** si un usuario ve «Algo salió mal», la pantalla le da un **código de referencia**.
+Búsquelo en el log de PHP como `[ucla] ref <código>` para ver el error técnico.
 
-## Pruebas
+**Respaldos:** respalde la base **y** la carpeta `storage/` juntas. Ahí están las firmas, los logos y
+los PDF de los diplomas emitidos; un PDF perdido no se puede reemplazar por otro distinto.
 
-Con el servidor en marcha (crea registros de prueba con prefijo `ZZ`; úsela solo en desarrollo):
+## 🧪 Pruebas
+
+Con el servidor en marcha. Crean registros de prueba con el prefijo `ZZ`: úselas solo en desarrollo.
 
 ```bash
-./tests/smoke.sh        # recorre las pantallas por HTTP (235 comprobaciones)
-php tests/db_test.php   # reglas del modelo e importación (74 comprobaciones)
+./tests/smoke.sh
 ```
+
+```bash
+php tests/db_test.php
+```
+
+| Prueba | Qué recorre | Comprobaciones |
+|---|---|:-:|
+| `smoke.sh` | Todas las pantallas por HTTP, de punta a punta: permisos, emisión, PDF, verificación pública, errores | 235 |
+| `db_test.php` | Reglas del modelo, restricciones de la base e importación | 74 |
 
 `db_test.php` también sirve contra otra base: `DB_PORT=3308 DB_PASS=… php tests/db_test.php`.
 
-## Estructura
+## 📁 Estructura
 
-| Carpeta | Contenido |
+```text
+├── Login.php · Verify.php · Search.php   Inicio de sesión y páginas públicas
+├── PHP/              Pantallas del panel y del portal de aliadas
+├── Configuration/    Procesadores de formularios (solo POST con token CSRF)
+├── includes/         Arranque, permisos, auditoría, errores y lógica de cada pantalla
+├── database/         Migraciones, importador y modo mantenimiento
+├── CSS/ · JS/        Estilos (tema macos.css) y comportamiento
+├── storage/          Firmas, logos y PDF emitidos (no se publica ni va a git)
+├── vendor/           Dependencias de Composer (no va a git)
+├── tests/            Prueba de humo y pruebas de base de datos
+└── docs/             Diagnóstico, modelo de datos y plan
+```
+
+<details>
+<summary><b>Despliegue con Apache</b></summary>
+
+<br>
+
+- `.htaccess` impide servir `.env`, `includes/`, `database/`, `docs/`, `tests/`, `storage/`, `vendor/`,
+  los `.sql` y los archivos de Composer, y muestra las pantallas de error del sistema.
+- Si el sitio no está en la raíz del dominio, anteponga su carpeta en `ErrorDocument` y en los `Redirect`
+  de `.htaccess`.
+- El servidor necesita permiso de escritura en `storage/`.
+- Las páginas públicas (`Verify.php` y `Search.php`) tienen un límite de consultas por dirección IP,
+  guardado en `storage/ratelimit/` (solo una huella de la IP, nunca la IP).
+
+</details>
+
+## 📚 Documentación
+
+| Documento | Contenido |
 |---|---|
-| `includes/` | Arranque común (`bootstrap.php`), auditoría (`audit.php`), permisos (`permissions.php`), diseño (`layout.php`) y la lógica de cada pantalla |
-| `PHP/` | Páginas del panel |
-| `Configuration/` | Procesadores de formularios (solo POST con token CSRF) |
-| `database/` | Migraciones numeradas, su ejecutor e importador desde las tablas heredadas |
-| `JS/app.js`, `CSS/` | Comportamiento y estilos (tema `macos.css`) |
-| `storage/` | Firmas, fondos, logos y **PDF de los diplomas emitidos** (`storage/certificates/`). No se publica ni va a git: respáldela junto con la base; un PDF perdido no se puede reemplazar por otro distinto |
-| `vendor/` | Dependencias de Composer (`composer install`); no va a git |
-| `tests/` | Prueba de humo de punta a punta y pruebas de base de datos |
-| `docs/` | Diagnóstico, modelo de datos y plan |
+| [`docs/DIAGNOSTICO.md`](docs/DIAGNOSTICO.md) | Errores encontrados y análisis académico y archivístico |
+| [`docs/MODELO_DATOS.md`](docs/MODELO_DATOS.md) | Tablas, diagrama y correspondencia con las tablas heredadas |
+| [`docs/PLAN_FASE_2.md`](docs/PLAN_FASE_2.md) | Requisitos, etapas y decisiones de la fase 2 |
 
-En producción con Apache, `.htaccess` impide servir `.env`, `includes/`, `database/`, `docs/`, `tests/`, `storage/`, `vendor/`, los `.sql` y los archivos de Composer.
-El servidor necesita las extensiones `gd`, `fileinfo`, `mbstring` y `dom`, y permiso de escritura en `storage/`.
-Páginas públicas (sin sesión): `Verify.php` (verificación) y `Search.php` (búsqueda por cédula). Tienen un límite de
-consultas por dirección IP, guardado en `storage/ratelimit/` (solo una huella de la IP).
-En producción defina `PUBLIC_BASE_URL` en `.env`: es la dirección que va en el QR de cada diploma y no cambia después de emitido.
+## 👥 Autoría
+
+- **Luisana** — base original del sistema.
+- **Oswaldo Anzola** — estabilización, modelo de diplomas verificables y fase 2.
+
+<div align="center">
+<sub>Universidad Centroccidental «Lisandro Alvarado» · Barquisimeto, Venezuela</sub>
+</div>
