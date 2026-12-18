@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/bootstrap.php';
+require_once __DIR__ . '/../includes/login_guard.php';
 
 require_post_with_csrf('Login.php');
 
@@ -20,12 +21,17 @@ if ($user === '' || $password === '') {
     redirect('Login.php');
 }
 
-// Pausa mínima contra intentos automatizados.
+// Pausa mínima contra intentos automatizados y bloqueo temporal tras varios fallos.
 usleep(250000);
+if (login_locked($user)) {
+    audit('login_blocked', 'session', null, null, ['user' => mb_substr($user, 0, 50)]);
+    flash('error', 'Demasiados intentos fallidos. Espere ' . intdiv(LOGIN_LOCK_SECONDS, 60) . ' minutos e intente de nuevo.');
+    redirect('Login.php');
+}
 
 try {
     $row = db_one(
-        "SELECT Id_User, User_Name, User_LastName, Email, Password, Level
+        "SELECT Id_User, User_Name, User_LastName, Email, Password, Level, must_change_password
          FROM users WHERE User = ? AND Status = 'Active'",
         [$user]
     );
@@ -45,6 +51,7 @@ try {
     }
 
     if (!$valid) {
+        login_record_failure($user);
         audit('login_failed', 'session', null, null, ['user' => mb_substr($user, 0, 50)], $row !== null ? (int) $row['Id_User'] : null);
         // Mismo mensaje si el usuario no existe o la contraseña falla: no revela qué usuarios existen.
         flash('error', 'Usuario o contraseña incorrectos.');
@@ -55,6 +62,7 @@ try {
         db_run('UPDATE users SET Password = ? WHERE Id_User = ?', [password_hash($password, PASSWORD_DEFAULT), $row['Id_User']]);
         audit('password_rehash', 'users', $row['Id_User'], null, null, (int) $row['Id_User']);
     }
+    login_clear($user);
     audit('login', 'session', null, null, null, (int) $row['Id_User']);
 } catch (Throwable $error) {
     fail($error, 'No se pudo iniciar sesión. Intente de nuevo.', 'Login.php');
@@ -76,6 +84,12 @@ $_SESSION['User_Name'] = $row['User_Name'];
 $_SESSION['User_LastName'] = $row['User_LastName'];
 $_SESSION['Email'] = $row['Email'];
 $_SESSION['Level'] = $row['Level'];
+
+if ((int) $row['must_change_password'] === 1) {
+    $_SESSION['must_change_password'] = true;
+    flash('warning', 'Antes de continuar, cambie su contraseña.');
+    redirect('PHP/Change_Password.php');
+}
 
 flash('success', 'Bienvenido, ' . trim($row['User_Name'] . ' ' . $row['User_LastName']) . '.');
 redirect($isStaff ? 'PHP/Dashboard.php' : 'PHP/Partner_Endorsements.php');

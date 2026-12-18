@@ -20,7 +20,7 @@ La fase 0 está hecha en la copia de trabajo y la prueba automática `tests/smok
 - **Código interno no publicado**: `.htaccess` (Apache) y `router.php` (servidor de desarrollo) bloquean `.env`, `includes/`, `database/`, `docs/`, `tests/` y los `.sql`.
 - **Menú**: "Estudiantes", "Usuarios" y "Ajustes" aparecen marcados como *Pronto* en lugar de llevar a páginas inexistentes. La búsqueda del encabezado, que no hacía nada, se quitó.
 
-Quedó para la fase 1 y ya se resolvió en el modelo nuevo: código permanente, vistas sin `DEFINER`, auditoría. Sigue pendiente un límite de intentos de inicio de sesión más allá de una pausa corta.
+Quedó para la fase 1 y ya se resolvió en el modelo nuevo: código permanente, vistas sin `DEFINER`, auditoría. ~~Sigue pendiente un límite de intentos de inicio de sesión más allá de una pausa corta.~~ *Resuelto (18-12-2026): bloqueo de 15 minutos tras 5 fallos (migración 010 y `includes/login_guard.php`).*
 
 ---
 

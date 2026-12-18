@@ -67,7 +67,7 @@ function page_start(string $title, string $active, array $options = []): void
         <div class="header_container">
             <img src="<?= e(url('Images/logo_UCLA.png')) ?>" alt="Logo de la UCLA" class="header_img">
             <a href="<?= e(url(is_staff() ? 'PHP/Dashboard.php' : 'PHP/Partner_Endorsements.php')) ?>" class="header_logo">UCLA</a>
-            <span class="header_user"><i class="bx bx-user-circle"></i> <?= e(current_user_name()) ?></span>
+            <a class="header_user" href="<?= e(url('PHP/Change_Password.php')) ?>" title="Cambiar mi contraseña"><i class="bx bx-user-circle"></i> <?= e(current_user_name()) ?></a>
             <div class="header_toggle">
                 <i class="bx bx-menu" id="header-toggle"></i>
             </div>

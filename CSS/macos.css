@@ -656,6 +656,17 @@ table.dataTable tbody td {
   order: 0;
 }
 
+a.header_user {
+  text-decoration: none;
+  border-radius: var(--mac-radius-sm);
+  padding: 0.2rem 0.45rem;
+}
+a.header_user:hover,
+a.header_user:focus-visible {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--mac-text);
+}
+
 .header_user .bx {
   font-size: 1.2rem;
   color: var(--mac-text-3) !important;

@@ -115,6 +115,15 @@ if (isset($_SESSION['Id_User'])) {
     }
 }
 
+// Quien debe cambiar su contraseña no usa el sistema hasta hacerlo (ni pantallas ni acciones).
+if (!empty($_SESSION['Id_User']) && !empty($_SESSION['must_change_password'])) {
+    $script = substr((string) ($_SERVER['SCRIPT_NAME'] ?? ''), strlen(rtrim(env('APP_BASE_URL', ''), '/')));
+    $free = ['/PHP/Change_Password.php', '/Configuration/Process_Password.php', '/PHP/Sign_Out.php'];
+    if (preg_match('#^/(PHP|Configuration)/#', $script) && !in_array($script, $free, true)) {
+        redirect('PHP/Change_Password.php');
+    }
+}
+
 /** Ruta relativa a la raíz del sitio, válida desde cualquier carpeta. */
 function url(string $path): string
 {

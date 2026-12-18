@@ -13,7 +13,7 @@ y permite que cualquiera compruebe en segundos si un diploma es auténtico.
 ![MariaDB 10.4+](https://img.shields.io/badge/MariaDB-10.4%2B-003545?logo=mariadb&logoColor=white)
 ![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
 ![Sin framework](https://img.shields.io/badge/framework-ninguno-lightgrey)
-![Pruebas](https://img.shields.io/badge/pruebas-320%20comprobaciones-2ea44f)
+![Pruebas](https://img.shields.io/badge/pruebas-337%20comprobaciones-2ea44f)
 
 [Funcionalidades](#-funcionalidades) ·
 [Cómo funciona](#-cómo-funciona) ·
@@ -83,6 +83,7 @@ La UCLA también puede emitir diplomas sola, sin ninguna aliada.
 - Diplomas emitidos y bitácora inmutables
 - Pantallas de error con código de referencia
 - Cierre de sesión por inactividad y modo mantenimiento
+- Cambio obligatorio de la clave inicial y bloqueo de 15 minutos tras 5 intentos fallidos
 
 </td>
 </tr>
@@ -121,6 +122,7 @@ así que su PDF se puede volver a dibujar idéntico aunque después cambien los 
 | Logos | UCLA, organizaciones y aliadas | ✅ |
 | Retiro de lo heredado | Catálogos y programas en el modelo nuevo | ✅ |
 | Ajustes | Dirección pública del QR, definida por quien instala el sistema | ✅ |
+| Acceso seguro | Cambio obligatorio de la clave inicial, bloqueo tras intentos fallidos y cambio de la propia contraseña | ✅ |
 
 > [!IMPORTANT]
 > **Al instalarlo**, un administrador debe definir la **dirección pública** del sistema en
@@ -171,7 +173,8 @@ php -S 127.0.0.1:8080 router.php
 ```
 
 Abra <http://127.0.0.1:8080> y entre con el usuario inicial (`root`, clave `root`).
-**Cambie esa contraseña** antes de usar el sistema con datos reales.
+El sistema **obliga a cambiar esa contraseña** al entrar por primera vez, antes de abrir cualquier
+otra pantalla. Cada usuario puede cambiar la suya después desde su nombre, arriba a la derecha.
 
 **6. Dirección pública:** en **Ajustes**, escriba la dirección donde quedó publicado el sistema
 (o use «Usar la dirección actual»). Sin ella no se emiten diplomas.
@@ -217,6 +220,10 @@ php database/maintenance.php off
 **Errores:** si un usuario ve «Algo salió mal», la pantalla le da un **código de referencia**.
 Búsquelo en el log de PHP como `[ucla] ref <código>` para ver el error técnico.
 
+**Intentos fallidos:** tras 5 contraseñas erróneas de un mismo usuario desde un mismo equipo (o 20
+desde una misma dirección), el inicio de sesión se bloquea 15 minutos y queda en la bitácora. Para
+desbloquear antes, borre `storage/ratelimit/`.
+
 **Respaldos:** respalde la base **y** la carpeta `storage/` juntas. Ahí están las firmas, los logos y
 los PDF de los diplomas emitidos; un PDF perdido no se puede reemplazar por otro distinto.
 
@@ -234,7 +241,7 @@ php tests/db_test.php
 
 | Prueba | Qué recorre | Comprobaciones |
 |---|---|:-:|
-| `smoke.sh` | Todas las pantallas por HTTP, de punta a punta: permisos, emisión, PDF, verificación pública, errores | 247 |
+| `smoke.sh` | Todas las pantallas por HTTP, de punta a punta: permisos, emisión, PDF, verificación pública, errores | 264 |
 | `db_test.php` | Reglas del modelo, restricciones de la base e importación | 73 |
 
 `db_test.php` también sirve contra otra base: `DB_PORT=3308 DB_PASS=… php tests/db_test.php`.

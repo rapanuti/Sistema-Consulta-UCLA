@@ -56,6 +56,9 @@ for p in .env includes/bootstrap.php ucla_system.sql database/migrate.php docs/D
 done
 
 echo "Inicio de sesión"
+# Preparación: el usuario de prueba entra sin el cambio obligatorio de clave y sin bloqueos de corridas anteriores.
+q "UPDATE users SET must_change_password = 0 WHERE User = ?" "$TEST_USER" > /dev/null
+rm -rf storage/ratelimit
 t=$(login_token)
 curl -s -b "$JAR" -c "$JAR" -o /dev/null --data-urlencode "csrf_token=$t" --data-urlencode "User=$TEST_USER" --data-urlencode "Password=incorrecta" "$BASE_URL/Configuration/Login.php"
 flash_of "Login.php" | grep -q 'incorrectos' && ok "Contraseña errónea muestra mensaje genérico" || bad "Contraseña errónea muestra mensaje genérico"
@@ -307,6 +310,43 @@ check "Quien solo consulta no registra programas" "$(q "SELECT COUNT(*) FROM pro
 other_post Configuration/Process_Logo.php kind=organization "id=$ORG" action=remove > /dev/null
 check "Un usuario de consulta no cambia el logo de su organización" "$(q "SELECT COUNT(*) FROM audit_log WHERE entity = 'organizations' AND entity_id = ? AND action IN ('update_logo','remove_logo') AND user_id = ?" "$ORG" "$UID3")" "0"
 post Configuration/Process_User.php action=save "id=$UID3" "User=$U3" User_Name=Tres User_LastName=Prueba "Email=$U3@example.test" Status=Inactive > /dev/null
+# Cambio obligatorio de contraseña
+U5="$(echo "$TAG" | tr 'A-Z' 'a-z')e"; NEWPASS="Otra clave segura $TAG"
+post Configuration/Process_User.php action=save "User=$U5" User_Name=Cinco User_LastName=Prueba "Email=$U5@example.test" "Password=$UPASS" "Password_Confirm=$UPASS" > /dev/null
+UID5="$(q "SELECT Id_User FROM users WHERE User = ?" "$U5")"
+post Configuration/Process_Membership.php "user_id=$UID5" action=add scope=organization "organization_id=$ORG" role=viewer > /dev/null
+check "La clave inicial heredada (MD5) obliga a cambiarla" "$(q "SELECT COUNT(*) FROM users WHERE Password REGEXP '^[a-f0-9]{32}$' AND must_change_password = 0")" "0"
+q "UPDATE users SET must_change_password = 1 WHERE Id_User = ?" "$UID5" > /dev/null
+check "Con cambio obligatorio, al entrar va a cambiar la contraseña" "$(login_other "$U5" "$UPASS")" "$BASE_URL/PHP/Change_Password.php"
+check "No abre otras pantallas hasta cambiarla" "$(other_get PHP/Dashboard.php)" "302 $BASE_URL/PHP/Change_Password.php"
+check "Tampoco ejecuta acciones" "$(other_post Configuration/Process_Program.php action=save "organization_id=$ORG" "program_type_id=$TYPE" "code=F$TAG" "name=Forzado $TAG")" "$BASE_URL/PHP/Change_Password.php"
+curl -s -b "$OTHER_JAR" -c "$OTHER_JAR" -o "$PAGE.other" "$BASE_URL/PHP/Change_Password.php"
+grep -q "Debe cambiar su contraseña antes de continuar" "$PAGE.other" && ok "La pantalla explica por qué debe cambiarla" || bad "La pantalla explica por qué debe cambiarla"
+pw_post() { # cambia la contraseña en la sesión aparte (el token sale de la propia pantalla)
+    curl -s -b "$OTHER_JAR" -c "$OTHER_JAR" -o "$PAGE.other" "$BASE_URL/PHP/Change_Password.php"
+    local t; t=$(grep -o 'name="csrf_token" value="[a-f0-9]*"' "$PAGE.other" | head -1 | sed 's/.*value="//; s/"//')
+    curl -s -b "$OTHER_JAR" -c "$OTHER_JAR" -o /dev/null -w '%{redirect_url}' --data-urlencode "csrf_token=$t" \
+        --data-urlencode "current_password=$1" --data-urlencode "new_password=$2" --data-urlencode "confirm_password=$3" "$BASE_URL/Configuration/Process_Password.php"
+}
+pw_post "$UPASS" "corta" "corta" > /dev/null
+check "Una contraseña nueva corta se rechaza" "$(q "SELECT must_change_password FROM users WHERE Id_User = ?" "$UID5")" "1"
+pw_post "$UPASS" "mi clave $U5 larga" "mi clave $U5 larga" > /dev/null
+check "Una contraseña con el nombre de usuario se rechaza" "$(q "SELECT must_change_password FROM users WHERE Id_User = ?" "$UID5")" "1"
+pw_post "$UPASS" "$UPASS" "$UPASS" > /dev/null
+check "La contraseña nueva debe ser distinta de la actual" "$(q "SELECT must_change_password FROM users WHERE Id_User = ?" "$UID5")" "1"
+pw_post "$UPASS" "$NEWPASS" "Otra cosa" > /dev/null
+check "La confirmación debe coincidir" "$(q "SELECT must_change_password FROM users WHERE Id_User = ?" "$UID5")" "1"
+check "Con la contraseña nueva válida entra al panel" "$(pw_post "$UPASS" "$NEWPASS" "$NEWPASS")" "$BASE_URL/PHP/Dashboard.php"
+check "Ya no está obligado a cambiarla" "$(q "SELECT must_change_password FROM users WHERE Id_User = ?" "$UID5")" "0"
+check "El cambio queda en la bitácora" "$(q "SELECT COUNT(*) FROM audit_log WHERE action = 'password_change' AND entity_id = ?" "$UID5")" "1"
+check "Entra con la contraseña nueva" "$(login_other "$U5" "$NEWPASS")" "$BASE_URL/PHP/Dashboard.php"
+# Bloqueo temporal tras intentos fallidos
+for i in 1 2 3 4 5; do login_other "$U5" "Equivocada $i" > /dev/null; done
+check "Tras 5 fallos ni la contraseña correcta entra" "$(login_other "$U5" "$NEWPASS")" "$BASE_URL/Login.php"
+curl -s -b "$OTHER_JAR" -c "$OTHER_JAR" -o "$PAGE.other" "$BASE_URL/Login.php"
+grep -q "Demasiados intentos fallidos" "$PAGE.other" && ok "Avisa que debe esperar" || bad "Avisa que debe esperar"
+check "El bloqueo queda en la bitácora" "$(q "SELECT COUNT(*) > 0 FROM audit_log WHERE action = 'login_blocked' AND JSON_VALUE(after_data, '$.user') = ?" "$U5")" "1"
+check "El bloqueo de un usuario no afecta a otro" "$(login_other "$TEST_USER" "$TEST_PASS")" "$BASE_URL/PHP/Dashboard.php"
 check "Programas y cohortes quedan en la bitácora" "$(q "SELECT COUNT(*) FROM audit_log WHERE (entity = 'programs' AND entity_id = ?) OR (entity = 'cohorts' AND entity_id = ?)" "$PG" "$C1")" "4"
 rm -f "$OTHER_JAR" "$PAGE.other"
 
