@@ -45,7 +45,7 @@ login_token() { get "Login.php" > /dev/null; grep -o 'name="csrf_token" value="[
 flash_of() { get "$1" > /dev/null; grep -o 'App.showFlashes([^)]*)' "$PAGE"; }
 
 echo "Acceso sin sesión"
-for p in PHP/Dashboard.php PHP/Catalogs.php PHP/Partners.php PHP/Users.php PHP/Signers.php PHP/Programs.php PHP/Templates.php PHP/Template_Designer.php?new=1 PHP/Registry_Books.php PHP/Partner_Endorsements.php PHP/Logos.php PHP/Settings.php; do
+for p in PHP/Dashboard.php PHP/Catalogs.php PHP/Partners.php PHP/Users.php PHP/Signers.php PHP/Programs.php PHP/Templates.php PHP/Template_Designer.php?new=1 PHP/Registry_Books.php PHP/Partner_Endorsements.php PHP/Logos.php PHP/Settings.php PHP/Students.php; do
     check "$p redirige al inicio de sesión" "$(get "$p")" "302 $BASE_URL/Login.php"
 done
 before=$(q "SELECT COUNT(*) FROM program_types")
@@ -560,6 +560,45 @@ other_post_to Configuration/Process_Endorsement.php action=approve "drafts[]=$D1
 post Configuration/Process_Issuance.php "cohort_id=$C3" action=issue "drafts[]=$D1B" > /dev/null
 check "El diploma reemitido reemplaza al anulado" "$(q "SELECT CONCAT(status, '|', folio, '-', line) FROM certificates WHERE replaces_certificate_id = ?" "$CE1")" "issued|2-1"
 check "La emisión queda en la bitácora" "$(q "SELECT COUNT(*) FROM audit_log WHERE entity = 'certificates' AND action IN ('issue','revoke') AND entity_id IN (SELECT c.id FROM certificates c JOIN enrollments e ON e.id = c.enrollment_id WHERE e.cohort_id = ?)" "$C3")" "4"
+# Estudiantes
+SP1="$(q "SELECT id FROM persons WHERE document_number = ?" "$((N1 + 31))")"
+check "La pantalla de estudiantes carga" "$(get PHP/Students.php | cut -d' ' -f1)" "200"
+post PHP/Students.php "q=V-$(php -r 'echo number_format((int)$argv[1], 0, "", ".");' "$((N1 + 31))")" > /dev/null
+grep -q "PERSONA 1 EMISION $TAG" "$PAGE" && ok "Busca por cédula con letra y puntos" || bad "Busca por cédula con letra y puntos"
+post PHP/Students.php "q=emision $TAG persona" > /dev/null
+grep -q "PERSONA 1 EMISION $TAG" "$PAGE" && grep -q "PERSONA 2 EMISION $TAG" "$PAGE" && ok "Busca por partes del nombre en cualquier orden" || bad "Busca por partes del nombre en cualquier orden"
+post PHP/Students.php "q=nadie-se-llama-asi-$TAG" > /dev/null
+grep -q "No hay personas que coincidan" "$PAGE" && ok "Avisa cuando no hay resultados" || bad "Avisa cuando no hay resultados"
+check "La búsqueda exige el token del formulario" "$(curl -s -b "$JAR" -o /dev/null -w '%{redirect_url}' --data-urlencode "q=$TAG" "$BASE_URL/PHP/Students.php")" "$BASE_URL/PHP/Students.php"
+check "La ficha del estudiante carga" "$(get "PHP/Student.php?id=$SP1" | cut -d' ' -f1)" "200"
+grep -q "Vigente" "$PAGE" && grep -q "Anulado" "$PAGE" && ok "La ficha muestra los diplomas vigentes y anulados" || bad "La ficha muestra los diplomas vigentes y anulados"
+grep -q "$(q "SELECT code FROM cohorts WHERE id = ?" "$C3")" "$PAGE" && ok "La ficha muestra sus inscripciones" || bad "La ficha muestra sus inscripciones"
+person_post() { post Configuration/Process_Person.php "id=$SP1" document_type=V "document_number=$((N1 + 31))" "first_name=Persona 1" "last_name=Emision $TAG" "$@"; }
+person_post "second_last_name=  de la  cruz " "email=PERSONA1@Example.TEST" birth_date=1990-02-03 gender=F > /dev/null
+check "Corrige los datos (mayúsculas y espacios normalizados)" "$(q "SELECT CONCAT(second_last_name, '|', email, '|', birth_date, '|', gender) FROM persons WHERE id = ?" "$SP1")" "DE LA CRUZ|persona1@example.test|1990-02-03|F"
+check "La corrección queda en la bitácora" "$(q "SELECT JSON_VALUE(after_data, '$.second_last_name') FROM audit_log WHERE entity = 'persons' AND entity_id = ? ORDER BY id DESC LIMIT 1" "$SP1")" "DE LA CRUZ"
+check "El diploma emitido no cambia" "$(q "SELECT JSON_VALUE(snapshot, '$.data.nombre') FROM certificates WHERE replaces_certificate_id = ?" "$CE1")" "PERSONA 1 EMISION $TAG"
+person_post "second_last_name=Cruz 2" > /dev/null
+check "Un nombre con números se rechaza" "$(q "SELECT second_last_name FROM persons WHERE id = ?" "$SP1")" "DE LA CRUZ"
+person_post birth_date=2999-01-01 > /dev/null
+check "Una fecha de nacimiento futura se rechaza" "$(q "SELECT birth_date FROM persons WHERE id = ?" "$SP1")" "1990-02-03"
+post Configuration/Process_Person.php "id=$SP1" document_type=V "document_number=$((N1 + 32))" "first_name=Persona 1" "last_name=Emision $TAG" > /dev/null
+check "No toma el documento de otra persona" "$(q "SELECT document_number FROM persons WHERE id = ?" "$SP1")" "$((N1 + 31))"
+post Configuration/Process_Person.php "id=$SP1" document_type=V "document_number=V-$((N1 + 38))" "first_name=Persona 1" "last_name=Emision $TAG" > /dev/null
+check "La institución corrige el documento" "$(q "SELECT CONCAT(document_type, '-', document_number) FROM persons WHERE id = ?" "$SP1")" "V-$((N1 + 38))"
+person_post > /dev/null
+U6="$(echo "$TAG" | tr 'A-Z' 'a-z')f"
+post Configuration/Process_User.php action=save "User=$U6" User_Name=Seis User_LastName=Prueba "Email=$U6@example.test" "Password=$UPASS" "Password_Confirm=$UPASS" > /dev/null
+post Configuration/Process_Membership.php "user_id=$(q "SELECT Id_User FROM users WHERE User = ?" "$U6")" action=add scope=organization "organization_id=$ORG" role=viewer > /dev/null
+login_other "$U6" "$UPASS" > /dev/null
+check "Quien consulta ve la ficha de su organización" "$(other_get "PHP/Student.php?id=$SP1" | cut -d' ' -f1)" "200"
+other_post Configuration/Process_Person.php "id=$SP1" document_type=V "document_number=$((N1 + 31))" "first_name=Cambiado" "last_name=Emision $TAG" > /dev/null
+check "Quien solo consulta no corrige datos" "$(q "SELECT first_name FROM persons WHERE id = ?" "$SP1")" "PERSONA 1"
+ALIEN="$(q "SELECT MIN(p.id) FROM persons p WHERE NOT EXISTS (SELECT 1 FROM enrollments e JOIN cohorts c ON c.id = e.cohort_id JOIN programs pr ON pr.id = c.program_id WHERE e.person_id = p.id AND pr.organization_id = ?)" "$ORG")"
+if [ -n "$ALIEN" ]; then
+    check "No ve a personas ajenas a su organización" "$(other_get "PHP/Student.php?id=$ALIEN")" "302 $BASE_URL/PHP/Students.php"
+fi
+check "Los firmantes no aparecen como estudiantes" "$(get "PHP/Student.php?id=$(q "SELECT id FROM persons WHERE document_number = ?" "$((N1 + 21))")")" "302 $BASE_URL/PHP/Students.php"
 # Parte pública (sin sesión)
 CE2="$(q "SELECT id FROM certificates WHERE replaces_certificate_id = ?" "$CE1")"
 PUB1="$(q "SELECT public_id FROM certificates WHERE id = ?" "$CE1")"; PUB2="$(q "SELECT public_id FROM certificates WHERE id = ?" "$CE2")"

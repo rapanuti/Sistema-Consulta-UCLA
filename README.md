@@ -13,7 +13,7 @@ y permite que cualquiera compruebe en segundos si un diploma es auténtico.
 ![MariaDB 10.4+](https://img.shields.io/badge/MariaDB-10.4%2B-003545?logo=mariadb&logoColor=white)
 ![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
 ![Sin framework](https://img.shields.io/badge/framework-ninguno-lightgrey)
-![Pruebas](https://img.shields.io/badge/pruebas-337%20comprobaciones-2ea44f)
+![Pruebas](https://img.shields.io/badge/pruebas-357%20comprobaciones-2ea44f)
 
 [Funcionalidades](#-funcionalidades) ·
 [Cómo funciona](#-cómo-funciona) ·
@@ -55,6 +55,7 @@ La UCLA también puede emitir diplomas sola, sin ninguna aliada.
 
 **📜 Emisión**
 - Participantes uno a uno o por CSV
+- Ficha de cada estudiante: búsqueda por cédula o nombre, inscripciones, diplomas y corrección de datos
 - Aval en el portal propio de cada aliada
 - Emisión en lote, todo o nada
 - Libro, folio y renglón; número de registro `ORG-AÑO-00001`
@@ -123,6 +124,7 @@ así que su PDF se puede volver a dibujar idéntico aunque después cambien los 
 | Retiro de lo heredado | Catálogos y programas en el modelo nuevo | ✅ |
 | Ajustes | Dirección pública del QR, definida por quien instala el sistema | ✅ |
 | Acceso seguro | Cambio obligatorio de la clave inicial, bloqueo tras intentos fallidos y cambio de la propia contraseña | ✅ |
+| Estudiantes | Búsqueda por cédula, nombre o correo; ficha con inscripciones y diplomas; corrección de datos | ✅ |
 
 > [!IMPORTANT]
 > **Al instalarlo**, un administrador debe definir la **dirección pública** del sistema en
@@ -241,7 +243,7 @@ php tests/db_test.php
 
 | Prueba | Qué recorre | Comprobaciones |
 |---|---|:-:|
-| `smoke.sh` | Todas las pantallas por HTTP, de punta a punta: permisos, emisión, PDF, verificación pública, errores | 264 |
+| `smoke.sh` | Todas las pantallas por HTTP, de punta a punta: permisos, emisión, PDF, verificación pública, errores | 284 |
 | `db_test.php` | Reglas del modelo, restricciones de la base e importación | 73 |
 
 `db_test.php` también sirve contra otra base: `DB_PORT=3308 DB_PASS=… php tests/db_test.php`.

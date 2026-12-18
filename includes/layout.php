@@ -17,7 +17,7 @@ const PARTNER_MENU = [
 const MENU = [
     'MENÚ' => [
         ['key' => 'dashboard', 'label' => 'Panel principal', 'icon' => 'bx-home-alt', 'href' => 'PHP/Dashboard.php'],
-        ['key' => 'students', 'label' => 'Estudiantes', 'icon' => 'bx-group', 'soon' => true],
+        ['key' => 'students', 'label' => 'Estudiantes', 'icon' => 'bx-group', 'href' => 'PHP/Students.php'],
         ['key' => 'programs', 'label' => 'Programas y cohortes', 'icon' => 'bx-certification', 'href' => 'PHP/Programs.php'],
         ['key' => 'templates', 'label' => 'Plantillas de diploma', 'icon' => 'bx-palette', 'href' => 'PHP/Templates.php'],
         ['key' => 'registry_books', 'label' => 'Libros de registro', 'icon' => 'bx-book', 'href' => 'PHP/Registry_Books.php'],
