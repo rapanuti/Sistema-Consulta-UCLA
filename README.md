@@ -13,7 +13,7 @@ y permite que cualquiera compruebe en segundos si un diploma es auténtico.
 ![MariaDB 10.4+](https://img.shields.io/badge/MariaDB-10.4%2B-003545?logo=mariadb&logoColor=white)
 ![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
 ![Sin framework](https://img.shields.io/badge/framework-ninguno-lightgrey)
-![Pruebas](https://img.shields.io/badge/pruebas-361%20comprobaciones-2ea44f)
+![Pruebas](https://img.shields.io/badge/pruebas-365%20comprobaciones-2ea44f)
 
 [Funcionalidades](#-funcionalidades) ·
 [Cómo funciona](#-cómo-funciona) ·
@@ -125,7 +125,7 @@ así que su PDF se puede volver a dibujar idéntico aunque después cambien los 
 | Ajustes | Dirección pública del QR, definida por quien instala el sistema | ✅ |
 | Acceso seguro | Cambio obligatorio de la clave inicial, bloqueo tras intentos fallidos y cambio de la propia contraseña | ✅ |
 | Estudiantes | Búsqueda por cédula, nombre o correo; ficha con inscripciones y diplomas; corrección de datos | ✅ |
-| Ayuda | Recorridos animados por tarea (sin video: réplica de la pantalla, cursor y subtítulos); botón «¿Cómo se hace?» en cada pantalla. Primero: preparar y emitir | 🚧 |
+| Ayuda | Recorridos animados por tarea (sin video: réplica de la pantalla, cursor y subtítulos); botón «¿Cómo se hace?» en cada pantalla. Listos: inscribir participantes (con carga masiva por planilla), diseñar el diploma, preparar y emitir | 🚧 |
 
 > [!IMPORTANT]
 > **Al instalarlo**, un administrador debe definir la **dirección pública** del sistema en
@@ -246,7 +246,7 @@ php tests/db_test.php
 
 | Prueba | Qué recorre | Comprobaciones |
 |---|---|:-:|
-| `smoke.sh` | Todas las pantallas por HTTP, de punta a punta: permisos, emisión, PDF, verificación pública, errores | 288 |
+| `smoke.sh` | Todas las pantallas por HTTP, de punta a punta: permisos, emisión, PDF, verificación pública, errores | 292 |
 | `db_test.php` | Reglas del modelo, restricciones de la base e importación | 73 |
 
 `db_test.php` también sirve contra otra base: `DB_PORT=3308 DB_PASS=… php tests/db_test.php`.

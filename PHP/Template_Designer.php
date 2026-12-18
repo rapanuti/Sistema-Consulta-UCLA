@@ -13,6 +13,7 @@ require_once __DIR__ . '/../includes/programs.php';
 require_once __DIR__ . '/../includes/enrollments.php';
 require_once __DIR__ . '/../includes/signers.php';
 require_once __DIR__ . '/../includes/diploma.php';
+require_once __DIR__ . '/../includes/help.php';
 require_once __DIR__ . '/../includes/layout.php';
 
 require_login();
@@ -134,6 +135,9 @@ page_start($title, $cohort !== null ? 'programs' : 'templates', ['css' => ['CSS/
                 <a href="<?= e(url($back)) ?>" class="btn btn-sm btn-link px-0 mb-2"><i class="bx bx-chevron-left"></i> <?= $cohort !== null ? 'Cohortes de ' . e($cohort['program_name']) : 'Plantillas' ?></a>
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                     <h2 class="mb-0 me-auto"><?= e($title) ?></h2>
+<?php if ($cohort !== null): ?>
+                    <?= help_button('disenar') ?>
+<?php endif; ?>
 <?php if ($current !== null): ?>
                     <span class="badge text-bg-light border">Versión <?= (int) $current['version'] ?></span>
                     <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('PHP/Template_Preview.php?template=' . $current['id'])) ?>" target="_blank" rel="noopener"><i class="bx bx-show"></i> Vista previa</a>

@@ -126,6 +126,7 @@
             apply(step.do);
             // Lo que el clic hizo aparecer puede mover el elemento: se vuelve a ubicar el resaltado.
             later(function () { place(step, false); }, 30);
+            later(function () { place(step, true); }, 650);
         };
         if (animate) {
             later(act, MOVE_MS + 80);

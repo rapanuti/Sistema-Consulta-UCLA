@@ -35,48 +35,7 @@ foreach ($people as $n => [$name, $doc, $outcome, $code, $line]) {
 HTML;
 }
 
-$html = <<<HTML
-<div class="tour-app">
-    <div class="tour-app-header"><img src="{IMG}" alt="" class="tour-logo"> UCLA <span class="tour-user"><i class="bx bx-user-circle"></i> Secretaría del decanato</span></div>
-    <nav class="tour-app-nav">
-        <i class="bx bx-home-alt"></i><i class="bx bx-group"></i><i class="bx bx-certification is-active"></i><i class="bx bx-palette"></i><i class="bx bx-book"></i>
-    </nav>
-    <div class="tour-app-main">
-
-        <div class="tour-window" data-screen="cohorts">
-            <small class="text-primary">‹ Programas</small>
-            <h3 class="mt-1">GESTIÓN DE PROYECTOS</h3>
-            <p class="text-muted small mb-3">DIPLOMADO · DECANATO DE CIENCIAS Y TECNOLOGÍA · 120 horas</p>
-            <table class="table table-striped align-middle">
-                <thead><tr><th>Código</th><th>Cohorte</th><th>Fechas</th><th>Avala</th><th>Participantes</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
-                <tbody>
-                    <tr>
-                        <td><code>DIP-DCYT-GP-7-2026</code></td>
-                        <td>7 · 2026<br><small class="text-muted">120 h · Presencial</small></td>
-                        <td class="text-nowrap">10/01/2026 – 30/06/2026</td>
-                        <td><span class="text-muted">Solo la UCLA</span></td>
-                        <td>4 <i class="bx bx-group"></i></td>
-                        <td><span class="badge text-bg-secondary">Cerrada</span></td>
-                        <td class="text-end text-nowrap">
-                            <span class="tour-icon-btn" id="t-go-issue" title="Emisión de diplomas"><i class="bx bx-certification"></i></span>
-                            <span class="tour-icon-btn"><i class="bx bx-palette"></i></span>
-                            <span class="tour-icon-btn"><i class="bx bx-edit"></i></span>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td><code>DIP-DCYT-GP-6-2025</code></td>
-                        <td>6 · 2025<br><small class="text-muted">120 h · Virtual</small></td>
-                        <td class="text-nowrap">12/05/2025 – 28/11/2025</td>
-                        <td><span class="text-muted">Solo la UCLA</span></td>
-                        <td>18 <i class="bx bx-group"></i></td>
-                        <td><span class="badge text-bg-secondary">Cerrada</span></td>
-                        <td class="text-end text-nowrap"><span class="tour-icon-btn"><i class="bx bx-certification"></i></span>
-                            <span class="tour-icon-btn"><i class="bx bx-palette"></i></span> <span class="tour-icon-btn"><i class="bx bx-edit"></i></span></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
+$issuance = <<<HTML
         <div class="tour-window" data-screen="issuance" hidden>
             <small class="text-primary">‹ Cohortes de GESTIÓN DE PROYECTOS</small>
             <div class="d-flex align-items-center gap-2 mt-1 mb-1">
@@ -143,13 +102,10 @@ $html = <<<HTML
                 </div>
             </div>
         </div>
-
-    </div>
-</div>
 HTML;
 
 return [
-    'html' => str_replace('{IMG}', e(url('Images/logo_UCLA.png')), $html),
+    'html' => help_app(help_cohorts_screen() . $issuance),
     'steps' => [
         [
             'at' => '#t-go-issue', 'click' => true, 'do' => [['screen' => 'issuance']],

@@ -145,6 +145,12 @@
   z-index: 5;
   animation: tour-pop 0.25s ease;
 }
+.tour-toast.is-error {
+  border-left-color: #d73a49;
+}
+.tour-toast.is-info {
+  border-left-color: #0a64d8;
+}
 .tour-toast strong {
   display: block;
 }
@@ -206,6 +212,171 @@
   border-top: 1px solid #1d1d1f;
   font-size: 0.7rem;
   padding-top: 0.2rem;
+}
+
+/* Réplica del diseñador. */
+.tour-designer-body {
+  display: grid;
+  grid-template-columns: 490px 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+.tour-page {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 11 / 8.5;
+  background: #fff;
+  border: 0.5px solid rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+  font-family: Georgia, 'Times New Roman', serif;
+  color: #1d1d1f;
+  overflow: hidden;
+}
+.tour-page .tour-bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  border: 12px double #b08d3c;
+  background: radial-gradient(circle at 50% 50%, rgba(176, 141, 60, 0.12), transparent 60%), #fffdf6;
+}
+.tour-page.has-bg .tour-bg {
+  opacity: 1;
+}
+.tour-el {
+  position: absolute;
+  outline: 1px dashed rgba(10, 100, 216, 0.25);
+  transition: left 0.6s ease, top 0.6s ease, font-size 0.4s ease;
+}
+.tour-el.is-selected {
+  outline: 2px solid #0a64d8;
+  box-shadow: inset -3px 0 0 #0a64d8;
+}
+.tour-t {
+  text-align: center;
+  line-height: 1.25;
+}
+.tour-name {
+  font-size: 17px;
+  font-weight: 700;
+}
+.tour-name.is-bigger {
+  font-size: 20px;
+}
+.tour-sig {
+  border-top: 1px solid #1d1d1f;
+  padding-top: 2px;
+  font-size: 8px;
+  text-align: center;
+}
+.tour-qrbox {
+  aspect-ratio: 1;
+  background:
+    linear-gradient(90deg, #1d1d1f 25%, transparent 25% 50%, #1d1d1f 50% 60%, transparent 60%) 0 0 / 10px 10px,
+    linear-gradient(#1d1d1f 30%, transparent 30% 55%, #1d1d1f 55% 70%, transparent 70%) 0 0 / 7px 7px;
+  border: 3px solid #fff;
+}
+.tour-qrbox.is-moved {
+  left: 86% !important;
+  top: 5% !important;
+}
+.tour-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+}
+.tour-card {
+  border: 0.5px solid rgba(0, 0, 0, 0.12);
+  border-radius: 10px;
+  padding: 0.4rem 0.6rem;
+  background: #fff;
+}
+.tour-card h6 {
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+.tour-card label {
+  display: block;
+  font-size: 0.68rem;
+  color: #6e6e73;
+  margin-bottom: 0.1rem;
+}
+.tour-card .btn-sm {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.4rem;
+}
+.tour-select,
+.tour-textarea,
+.tour-file {
+  display: inline-block;
+  border: 0.5px solid rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  padding: 0.15rem 0.45rem;
+  background: #fff;
+  min-width: 3rem;
+}
+.tour-textarea {
+  display: block;
+  min-height: 2.2rem;
+  font-family: ui-monospace, Menlo, monospace;
+}
+.tour-file-btn {
+  background: #f0f0f3;
+  border-radius: 4px;
+  padding: 0 0.3rem;
+}
+.tour-chip {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.62rem;
+  background: #f5f5f7;
+  border: 0.5px solid rgba(0, 0, 0, 0.15);
+  border-radius: 5px;
+  padding: 0.05rem 0.25rem;
+}
+.tour-color {
+  display: inline-block;
+  width: 1.6rem;
+  height: 1.1rem;
+  border-radius: 4px;
+  background: #1d1d1f;
+}
+
+/* Hoja de cálculo (planilla CSV). */
+.tour-sheet {
+  width: 760px;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  font-size: 0.72rem;
+}
+.tour-sheet-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.7rem;
+  background: #1f7244;
+  color: #fff;
+  font-weight: 600;
+}
+.tour-sheet table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tour-sheet td,
+.tour-sheet th {
+  border: 0.5px solid #d0d7de;
+  padding: 0.2rem 0.35rem;
+  white-space: nowrap;
+}
+.tour-sheet th {
+  background: #f3f3f3;
+  font-weight: 600;
+}
+.tour-sheet .is-error {
+  background: #ffe3e3;
 }
 
 /* Cursor y resaltado. */

@@ -355,6 +355,7 @@ C2="$(q "SELECT id FROM cohorts WHERE program_id = ? AND cohort_number = 2" "$PG
 CSVD="$(mktemp -d)"
 N1="8$(date +%s | tail -c 7)"; N2="$((N1 + 1))"; N3="$((N1 + 2))"
 check "La pantalla de participantes carga" "$(get "PHP/Enrollments.php?cohort=$C2" | cut -d' ' -f1)" "200"
+check "Participantes enlaza su recorrido de ayuda" "$(grep -c 'PHP/Help.php?t=participantes' "$PAGE")" "1"
 check "La plantilla CSV se descarga" "$(curl -s -b "$JAR" -o /dev/null -w '%{http_code} %{content_type}' "$BASE_URL/PHP/Enrollment_Template.php")" "200 text/csv; charset=UTF-8"
 post Configuration/Process_Enrollment.php "cohort_id=$C2" action=add document_type=V "document_number=$N1" "first_name=Ana María" "last_name=Pérez" "email=Ana.$TAG@Example.test" participation=participant outcome=pending > /dev/null
 check "Participante agregado (persona nueva)" "$(q "SELECT CONCAT(p.first_name, '|', p.last_name, '|', p.email, '|', e.outcome) FROM enrollments e JOIN persons p ON p.id = e.person_id WHERE e.cohort_id = ? AND p.document_number = ?" "$C2" "$N1")" "ANA MARÍA|PÉREZ|ana.$(echo "$TAG" | tr 'A-Z' 'a-z')@example.test|pending"
@@ -422,6 +423,7 @@ grep -q 'MARÍA JOSÉ PÉREZ RODRÍGUEZ' "$PAGE" && grep -q "File.php?template=$
 post_file Configuration/Process_Signer.php action=save source=academic "organization_id=$ORG" document_type=V "document_number=$((N1 + 20))" first_name=Decano last_name=Prueba "position_title=Decano $TAG" "signature=@$TPLD/firma.png;type=image/png" > /dev/null
 SD="$(q "SELECT id FROM signers WHERE position_title = ?" "DECANO $TAG")"
 check "La cohorte aún no tiene diseño: parte de la plantilla" "$(get "PHP/Template_Designer.php?cohort=$C1&base=$T2" | cut -d' ' -f1)" "200"
+check "El diseño enlaza su recorrido de ayuda" "$(grep -c 'PHP/Help.php?t=disenar' "$PAGE")" "1"
 post Configuration/Process_Template.php action=save "cohort_id=$C1" template_id= "base_id=$T2" page_size=a4 orientation=landscape "layout=$LAYOUT" "signers[1]=$SG" > /dev/null
 check "Un firmante dado de baja no firma" "$(q "SELECT COUNT(*) FROM certificate_templates WHERE cohort_id = ?" "$C1")" "0"
 post Configuration/Process_Template.php action=save "cohort_id=$C1" template_id= "base_id=$T2" page_size=a4 orientation=landscape "layout=$LAYOUT" "signers[2]=$SD" > /dev/null
@@ -478,8 +480,10 @@ SE="$(q "SELECT id FROM signers WHERE position_title = ?" "RECTOR E$TAG")"
 check "La pantalla de emisión carga" "$(get "PHP/Issuance.php?cohort=$C3" | cut -d' ' -f1)" "200"
 check "La emisión enlaza su recorrido de ayuda" "$(grep -c 'PHP/Help.php?t=emitir' "$PAGE")" "1"
 grep -q "no tiene diseño" "$PAGE" && ok "Sin diseño se avisa qué falta" || bad "Sin diseño se avisa qué falta"
-check "La Ayuda lista los recorridos" "$(get PHP/Help.php | cut -d' ' -f1)|$(grep -c 'Preparar y emitir diplomas' "$PAGE")" "200|1"
+check "La Ayuda lista los recorridos" "$(get PHP/Help.php | cut -d' ' -f1)|$(grep -c 'class="card help-card"' "$PAGE")" "200|3"
 check "El recorrido de emisión carga con sus pasos" "$(get "PHP/Help.php?t=emitir" | cut -d' ' -f1)|$(grep -c 'data-tour-goto=' "$PAGE")" "200|15"
+check "El recorrido de diseño carga con sus pasos" "$(get "PHP/Help.php?t=disenar" | cut -d' ' -f1)|$(grep -c 'data-tour-goto=' "$PAGE")" "200|13"
+check "El recorrido de participantes carga con sus pasos" "$(get "PHP/Help.php?t=participantes" | cut -d' ' -f1)|$(grep -c 'data-tour-goto=' "$PAGE")" "200|16"
 check "Recorrido inexistente vuelve a la Ayuda" "$(get "PHP/Help.php?t=../x")" "302 $BASE_URL/PHP/Help.php"
 post Configuration/Process_Template.php action=save "cohort_id=$C3" template_id= "base_id=$T2" page_size=letter orientation=landscape "layout=$UNA_FIRMA" "signers[1]=$SE" > /dev/null
 BLOQUEO="$(php -r 'foreach (["bootstrap", "programs", "enrollments", "signers", "issuance"] as $f) { require "includes/$f.php"; }

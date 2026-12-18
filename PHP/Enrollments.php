@@ -6,6 +6,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/programs.php';
 require_once __DIR__ . '/../includes/enrollments.php';
+require_once __DIR__ . '/../includes/help.php';
 require_once __DIR__ . '/../includes/layout.php';
 
 require_login();
@@ -28,6 +29,7 @@ page_start('Participantes · ' . $cohort['code'], 'programs', ['datatables' => t
                 <a href="<?= e(url('PHP/Cohorts.php?program=' . $cohort['program_id'])) ?>" class="btn btn-sm btn-link px-0 mb-2"><i class="bx bx-chevron-left"></i> Cohortes de <?= e($cohort['program_name']) ?></a>
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                     <h2 class="mb-0 me-auto">Participantes</h2>
+                    <?= help_button('participantes') ?>
 <?php if ($canWrite): ?>
                     <a class="btn btn-outline-secondary" href="<?= e(url('PHP/Enrollment_Template.php')) ?>"><i class="bx bx-download"></i> Plantilla CSV</a>
                     <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modal_import"><i class="bx bx-upload"></i> Cargar planilla</button>
