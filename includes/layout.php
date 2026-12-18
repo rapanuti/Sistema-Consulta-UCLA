@@ -6,6 +6,14 @@
 
 declare(strict_types=1);
 
+/** Menú del portal de las organizaciones aliadas (sus usuarios no entran al panel de la UCLA). */
+const PARTNER_MENU = [
+    'ALIADA' => [
+        ['key' => 'endorsements', 'label' => 'Diplomas por avalar', 'icon' => 'bx-check-shield', 'href' => 'PHP/Partner_Endorsements.php'],
+        ['key' => 'partner_certificates', 'label' => 'Diplomas emitidos', 'icon' => 'bx-certification', 'href' => 'PHP/Partner_Certificates.php'],
+    ],
+];
+
 const MENU = [
     'MENÚ' => [
         ['key' => 'dashboard', 'label' => 'Panel principal', 'icon' => 'bx-home-alt', 'href' => 'PHP/Dashboard.php'],
@@ -18,6 +26,7 @@ const MENU = [
         ]],
         ['key' => 'programs', 'label' => 'Programas y cohortes', 'icon' => 'bx-certification', 'href' => 'PHP/Programs.php'],
         ['key' => 'templates', 'label' => 'Plantillas de diploma', 'icon' => 'bx-palette', 'href' => 'PHP/Templates.php'],
+        ['key' => 'registry_books', 'label' => 'Libros de registro', 'icon' => 'bx-book', 'href' => 'PHP/Registry_Books.php'],
         ['key' => 'organizations', 'label' => 'Organizaciones', 'icon' => 'bx-buildings', 'children' => [
             ['key' => 'partners', 'label' => 'Aliadas y coorganizadores', 'href' => 'PHP/Partners.php'],
             ['key' => 'signers', 'label' => 'Firmantes', 'href' => 'PHP/Signers.php'],
@@ -61,7 +70,7 @@ function page_start(string $title, string $active, array $options = []): void
     <header class="header">
         <div class="header_container">
             <img src="<?= e(url('Images/logo_UCLA.png')) ?>" alt="Logo de la UCLA" class="header_img">
-            <a href="<?= e(url('PHP/Dashboard.php')) ?>" class="header_logo">UCLA</a>
+            <a href="<?= e(url(is_staff() ? 'PHP/Dashboard.php' : 'PHP/Partner_Endorsements.php')) ?>" class="header_logo">UCLA</a>
             <span class="header_user"><i class="bx bx-user-circle"></i> <?= e(current_user_name()) ?></span>
             <div class="header_toggle">
                 <i class="bx bx-menu" id="header-toggle"></i>
@@ -72,12 +81,12 @@ function page_start(string $title, string $active, array $options = []): void
     <div class="nav" id="navbar">
         <nav class="nav_container">
             <div>
-                <a href="<?= e(url('PHP/Dashboard.php')) ?>" class="nav_link nav_logo">
+                <a href="<?= e(url(is_staff() ? 'PHP/Dashboard.php' : 'PHP/Partner_Endorsements.php')) ?>" class="nav_link nav_logo">
                     <i class="bx bx-chevrons-right nav_icon"></i>
                     <span class="nav_logo-name">UCLA</span>
                 </a>
                 <div class="nav_list">
-<?php foreach (MENU as $section => $items): ?>
+<?php foreach (is_staff() ? MENU : PARTNER_MENU as $section => $items): ?>
                     <div class="nav_items">
                         <h3 class="nav_subtitle"><?= e($section) ?></h3>
 <?php foreach ($items as $item):

@@ -33,23 +33,25 @@
     line-height: 1.2;
 }
 .d-sign-img {
+    width: 100%;
+    border-collapse: collapse;
+}
+.d-sign-img td {
     height: 18mm;
-    position: relative;
+    padding: 0;
+    text-align: center;
+    vertical-align: bottom;
 }
 .d-sign-img img {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -2mm;
-    margin: 0 auto;
     max-width: 100%;
-    max-height: 20mm;
+    max-height: 18mm;
 }
-.d-sign-line {
+.d-sign-name {
+    font-weight: bold;
     border-top: 0.3mm solid #1d1d1f;
-    margin: 0 3mm 1mm;
+    margin: 0 3mm;
+    padding-top: 1mm;
 }
-.d-sign-name { font-weight: bold; }
 .d-sign-title { font-size: 0.9em; }
 .d-qr img {
     width: 100%;

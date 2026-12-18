@@ -45,7 +45,7 @@ login_token() { get "Login.php" > /dev/null; grep -o 'name="csrf_token" value="[
 flash_of() { get "$1" > /dev/null; grep -o 'App.showFlashes([^)]*)' "$PAGE"; }
 
 echo "Acceso sin sesión"
-for p in PHP/Dashboard.php PHP/Academic_Data.php PHP/Academic_Consultation.php PHP/Register_Study.php PHP/Study_Information.php PHP/Partners.php PHP/Users.php PHP/Signers.php PHP/Programs.php PHP/Templates.php PHP/Template_Designer.php?new=1; do
+for p in PHP/Dashboard.php PHP/Academic_Data.php PHP/Academic_Consultation.php PHP/Register_Study.php PHP/Study_Information.php PHP/Partners.php PHP/Users.php PHP/Signers.php PHP/Programs.php PHP/Templates.php PHP/Template_Designer.php?new=1 PHP/Registry_Books.php PHP/Partner_Endorsements.php; do
     check "$p redirige al inicio de sesión" "$(get "$p")" "302 $BASE_URL/Login.php"
 done
 before=$(q "SELECT COUNT(*) FROM studies")
@@ -192,8 +192,8 @@ UID2="$(q "SELECT Id_User FROM users WHERE User = ?" "$U2")"
 ALLY="$(q "SELECT MIN(id) FROM partners WHERE role = 'aliada' AND status = 'active'")"
 post Configuration/Process_Membership.php "user_id=$UID2" action=add scope=partner "partner_id=$ALLY" role=endorser > /dev/null
 check "Usuario de aliada con permiso de aval" "$(q "SELECT CONCAT(partner_id, '|', role) FROM memberships WHERE user_id = ?" "$UID2")" "$ALLY|endorser"
-check "Un usuario de aliada no entra al panel" "$(login_other "$U2" "$UPASS")" "$BASE_URL/Login.php"
-check "El intento queda registrado" "$(q "SELECT COUNT(*) FROM audit_log WHERE action = 'login_denied' AND user_id = ?" "$UID2")" "1"
+check "Un usuario de aliada entra a su portal" "$(login_other "$U2" "$UPASS")" "$BASE_URL/PHP/Partner_Endorsements.php"
+check "Un usuario de aliada no entra al panel" "$(other_get PHP/Dashboard.php)" "302 $BASE_URL/PHP/Partner_Endorsements.php"
 post Configuration/Process_Membership.php "user_id=$UID2" action=add scope=institution role=viewer > /dev/null
 check "No se mezclan permisos de aliada y de la UCLA" "$(q "SELECT COUNT(*) FROM memberships WHERE user_id = ?" "$UID2")" "1"
 ROOTID="$(q "SELECT Id_User FROM users WHERE User = ?" "$TEST_USER")"
@@ -401,6 +401,104 @@ check "Una cohorte cancelada no se diseña" "$(q "SELECT COUNT(*) FROM certifica
 check "Cada versión queda en la bitácora" "$(q "SELECT COUNT(*) FROM audit_log WHERE entity = 'certificate_templates' AND entity_id IN (SELECT id FROM certificate_templates WHERE name = ? OR cohort_id = ?)" "BASE $TAG" "$C1")" "4"
 post_file Configuration/Process_Signer.php action=delete "id=$SD" > /dev/null
 rm -rf "$TPLD"
+
+echo "Libros de registro, aval y emisión"
+EMD="$(mktemp -d)"
+php -r '$i=imagecreatetruecolor(300,90);imagefill($i,0,0,imagecolorallocate($i,255,255,255));imagestring($i,5,20,30,"Rector",imagecolorallocate($i,10,30,120));imagepng($i,$argv[1]);' "$EMD/firma.png"
+UNA_FIRMA="$(php -r '$l=json_decode($argv[1],true); $l["elements"]=array_values(array_filter($l["elements"], fn($e)=>$e["type"]!=="signature" || $e["slot"]===1)); echo json_encode($l, JSON_UNESCAPED_UNICODE);' "$LAYOUT")"
+other_post_to() { # como other_post, pero con el token del portal de aliadas
+    local path="$1"; shift
+    curl -s -b "$OTHER_JAR" -c "$OTHER_JAR" -o "$PAGE.other" "$BASE_URL/PHP/Partner_Endorsements.php"
+    local t; t=$(grep -o 'name="csrf-token" content="[a-f0-9]*"' "$PAGE.other" | head -1 | sed 's/.*content="//; s/"//')
+    local args=(); for kv in "$@"; do args+=(--data-urlencode "$kv"); done
+    curl -s -b "$OTHER_JAR" -c "$OTHER_JAR" -o /dev/null -w '%{redirect_url}' "${args[@]}" --data-urlencode "csrf_token=$t" "$BASE_URL/$path"
+}
+OPENBOOK="$(q "SELECT id FROM registry_books WHERE organization_id = ? AND closed_on IS NULL" "$ORG")"
+[ -n "$OPENBOOK" ] && post Configuration/Process_Registry_Book.php action=close "id=$OPENBOOK" > /dev/null
+post Configuration/Process_Registry_Book.php action=open "organization_id=$ORG" folios=1 lines_per_folio=1 > /dev/null
+B1="$(q "SELECT id FROM registry_books WHERE organization_id = ? AND closed_on IS NULL" "$ORG")"
+check "Libro abierto con el número siguiente" "$(q "SELECT book_number = (SELECT MAX(book_number) FROM registry_books WHERE organization_id = ?) FROM registry_books WHERE id = ?" "$ORG" "$B1")" "1"
+post Configuration/Process_Registry_Book.php action=open "organization_id=$ORG" folios=10 lines_per_folio=10 > /dev/null
+check "Solo un libro abierto por organización" "$(q "SELECT COUNT(*) FROM registry_books WHERE organization_id = ? AND closed_on IS NULL" "$ORG")" "1"
+# Aliada que exige aval, su usuario avalador, una cohorte con tres aprobados y uno que no aprobó
+post Configuration/Process_Partner.php action=save role=aliada "code=E$TAG" "name=Avaladora $TAG" kind=academia endorsement_required=1 > /dev/null
+P2="$(q "SELECT id FROM partners WHERE code = ?" "E$TAG")"
+U4="$(echo "$TAG" | tr 'A-Z' 'a-z')d"
+post Configuration/Process_User.php action=save "User=$U4" User_Name=Cuatro User_LastName=Prueba "Email=$U4@example.test" "Password=$UPASS" "Password_Confirm=$UPASS" > /dev/null
+UID4="$(q "SELECT Id_User FROM users WHERE User = ?" "$U4")"
+post Configuration/Process_Membership.php "user_id=$UID4" action=add scope=partner "partner_id=$P2" role=endorser > /dev/null
+post Configuration/Process_Cohort.php "program_id=$PG" action=save cohort_number=5 year=2026 hours=40 "endorsing_partner_id=$P2" starts_on=2026-02-01 ends_on=2026-05-30 > /dev/null
+C3="$(q "SELECT id FROM cohorts WHERE program_id = ? AND cohort_number = 5" "$PG")"
+for i in 1 2 3; do
+    post Configuration/Process_Enrollment.php "cohort_id=$C3" action=add document_type=V "document_number=$((N1 + 30 + i))" "first_name=Persona $i" "last_name=Emision $TAG" participation=participant outcome=approved > /dev/null
+done
+post Configuration/Process_Enrollment.php "cohort_id=$C3" action=add document_type=V "document_number=$((N1 + 39))" first_name=Reprobado "last_name=Emision $TAG" participation=participant outcome=not_approved > /dev/null
+post_file Configuration/Process_Signer.php action=save source=academic organization_id= document_type=V "document_number=$((N1 + 21))" first_name=Rector last_name=Prueba "position_title=Rector E$TAG" "signature=@$EMD/firma.png;type=image/png" > /dev/null
+SE="$(q "SELECT id FROM signers WHERE position_title = ?" "RECTOR E$TAG")"
+check "La pantalla de emisión carga" "$(get "PHP/Issuance.php?cohort=$C3" | cut -d' ' -f1)" "200"
+grep -q "no tiene diseño" "$PAGE" && ok "Sin diseño se avisa qué falta" || bad "Sin diseño se avisa qué falta"
+post Configuration/Process_Template.php action=save "cohort_id=$C3" template_id= "base_id=$T2" page_size=letter orientation=landscape "layout=$UNA_FIRMA" "signers[1]=$SE" > /dev/null
+post Configuration/Process_Issuance.php "cohort_id=$C3" action=prepare > /dev/null
+check "Preparar: solo los aprobados, esperando aval" "$(q "SELECT GROUP_CONCAT(d.status) FROM certificate_drafts d JOIN enrollments e ON e.id = d.enrollment_id WHERE e.cohort_id = ?" "$C3")" "pending_endorsement,pending_endorsement,pending_endorsement"
+post Configuration/Process_Issuance.php "cohort_id=$C3" action=issue_all > /dev/null
+check "Sin aval no se emite nada" "$(q "SELECT COUNT(*) FROM certificates c JOIN enrollments e ON e.id = c.enrollment_id WHERE e.cohort_id = ?" "$C3")" "0"
+D1="$(q "SELECT d.id FROM certificate_drafts d JOIN enrollments e ON e.id = d.enrollment_id JOIN persons p ON p.id = e.person_id WHERE e.cohort_id = ? AND p.first_name = 'PERSONA 1'" "$C3")"
+D3="$(q "SELECT d.id FROM certificate_drafts d JOIN enrollments e ON e.id = d.enrollment_id JOIN persons p ON p.id = e.person_id WHERE e.cohort_id = ? AND p.first_name = 'PERSONA 3'" "$C3")"
+check "El borrador se ve antes de emitir" "$(get "PHP/Diploma_Draft.php?draft=$D1" | cut -d' ' -f1)" "200"
+grep -q "PERSONA 1 EMISION $TAG" "$PAGE" && grep -q 'se asigna al emitir' "$PAGE" && ok "El borrador muestra sus datos y lo que falta asignar" || bad "El borrador muestra sus datos y lo que falta asignar"
+# Portal de la aliada
+check "El avalador entra a su portal" "$(login_other "$U4" "$UPASS")" "$BASE_URL/PHP/Partner_Endorsements.php"
+curl -s -b "$OTHER_JAR" -o "$PAGE.other" "$BASE_URL/PHP/Partner_Endorsements.php"
+check "Ve los tres diplomas por avalar" "$(grep -c 'Diploma_Draft.php?draft=' "$PAGE.other")" "3"
+check "Ve cómo quedará cada diploma" "$(curl -s -b "$OTHER_JAR" -o /dev/null -w '%{http_code}' "$BASE_URL/PHP/Diploma_Draft.php?draft=$D1")" "200"
+OTHERDRAFT="$(q "SELECT MIN(id) FROM certificate_drafts WHERE endorsing_partner_id IS NULL OR endorsing_partner_id <> ?" "$P2")"
+[ -n "$OTHERDRAFT" ] && check "No ve diplomas de otras aliadas" "$(curl -s -b "$OTHER_JAR" -o /dev/null -w '%{http_code}' "$BASE_URL/PHP/Diploma_Draft.php?draft=$OTHERDRAFT")" "404"
+other_post_to Configuration/Process_Endorsement.php action=reject "drafts[]=$D3" > /dev/null
+check "Rechazar sin motivo no se acepta" "$(q "SELECT status FROM certificate_drafts WHERE id = ?" "$D3")" "pending_endorsement"
+other_post_to Configuration/Process_Endorsement.php action=reject "drafts[]=$D3" "reason=El nombre está incompleto" > /dev/null
+check "Rechazo con motivo" "$(q "SELECT CONCAT(d.status, '|', ce.reason) FROM certificate_drafts d JOIN certificate_endorsements ce ON ce.draft_id = d.id WHERE d.id = ?" "$D3")" "rejected|El nombre está incompleto"
+other_post_to Configuration/Process_Endorsement.php action=approve "drafts[]=$D1" "drafts[]=$((D1 + 1))" > /dev/null
+check "Avalados quedan listos para emitir" "$(q "SELECT GROUP_CONCAT(d.status ORDER BY d.id) FROM certificate_drafts d JOIN enrollments e ON e.id = d.enrollment_id WHERE e.cohort_id = ?" "$C3")" "ready,ready,rejected"
+check "El avalador no entra al panel de emisión" "$(other_get "PHP/Issuance.php?cohort=$C3")" "302 $BASE_URL/PHP/Partner_Endorsements.php"
+# Emisión
+post Configuration/Process_Issuance.php "cohort_id=$C3" action=issue_all > /dev/null
+check "Libro lleno: no se emite ninguno" "$(q "SELECT COUNT(*) FROM certificates c JOIN enrollments e ON e.id = c.enrollment_id WHERE e.cohort_id = ?" "$C3")" "0"
+flash_of "PHP/Issuance.php?cohort=$C3" | grep -q "se llenó" && ok "Avisa que el libro se llenó" || bad "Avisa que el libro se llenó"
+check "No quedan PDF a medias" "$(ls storage/certificates 2>/dev/null | wc -l | tr -d ' ')" "$(q "SELECT COUNT(*) FROM certificates WHERE pdf_path IS NOT NULL")"
+post Configuration/Process_Registry_Book.php action=close "id=$B1" > /dev/null
+post Configuration/Process_Registry_Book.php action=open "organization_id=$ORG" folios=2 lines_per_folio=2 > /dev/null
+B2="$(q "SELECT id FROM registry_books WHERE organization_id = ? AND closed_on IS NULL" "$ORG")"
+post Configuration/Process_Issuance.php "cohort_id=$C3" action=issue_all > /dev/null
+check "Emitidos en el libro nuevo, folio y renglón seguidos" "$(q "SELECT GROUP_CONCAT(CONCAT(c.registry_book_id = ?, ':', c.folio, '-', c.line) ORDER BY c.id) FROM certificates c JOIN enrollments e ON e.id = c.enrollment_id WHERE e.cohort_id = ?" "$B2" "$C3")" "1:1-1,1:1-2"
+CE1="$(q "SELECT MIN(c.id) FROM certificates c JOIN enrollments e ON e.id = c.enrollment_id WHERE e.cohort_id = ?" "$C3")"
+ORGCODE="$(q "SELECT code FROM organizations WHERE id = ?" "$ORG")"
+check "Número de registro de la organización y el año" "$(q "SELECT registration_number REGEXP CONCAT('^', ?, '-', YEAR(CURDATE()), '-[0-9]{5}$') FROM certificates WHERE id = ?" "$ORGCODE" "$CE1")" "1"
+check "Código de verificación legible" "$(q "SELECT verification_code REGEXP '^[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{2}$' FROM certificates WHERE id = ?" "$CE1")" "1"
+check "El snapshot guarda el enlace del QR y el aval" "$(q "SELECT CONCAT(JSON_VALUE(snapshot, '$.verify_url') LIKE CONCAT('%/Verify.php?id=', public_id), '|', JSON_VALUE(snapshot, '$.endorsement.partner'), '|', JSON_VALUE(snapshot, '$.data.registro')) FROM certificates WHERE id = ?" "$CE1")" "1|AVALADORA $TAG|Libro $(q "SELECT book_number FROM registry_books WHERE id = ?" "$B2") · Folio 1 · N.º 1"
+PDFP="$(q "SELECT pdf_path FROM certificates WHERE id = ?" "$CE1")"
+check "PDF guardado con su huella" "$(shasum -a 256 "storage/$PDFP" | cut -d' ' -f1)" "$(q "SELECT pdf_sha256 FROM certificates WHERE id = ?" "$CE1")"
+check "El archivo es un PDF" "$(head -c 5 "storage/$PDFP")" "%PDF-"
+check "Descarga del PDF con sesión" "$(curl -s -b "$JAR" -o "$EMD/d.pdf" -w '%{http_code} %{content_type}' "$BASE_URL/PHP/Certificate_File.php?id=$CE1")" "200 application/pdf"
+check "La aliada descarga los de sus cursos" "$(curl -s -b "$OTHER_JAR" -o /dev/null -w '%{http_code}' "$BASE_URL/PHP/Certificate_File.php?id=$CE1")" "200"
+check "Sin sesión no se descarga" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/PHP/Certificate_File.php?id=$CE1")" "403"
+curl -s -b "$OTHER_JAR" -o "$PAGE.other" "$BASE_URL/PHP/Partner_Certificates.php"
+grep -q "$(q "SELECT verification_code FROM certificates WHERE id = ?" "$CE1")" "$PAGE.other" && ok "La aliada ve sus diplomas emitidos" || bad "La aliada ve sus diplomas emitidos"
+# Anulación y reemisión
+post Configuration/Process_Issuance.php "cohort_id=$C3" action=revoke "certificate_id=$CE1" reason=corto > /dev/null
+check "Anular sin motivo suficiente no se acepta" "$(q "SELECT status FROM certificates WHERE id = ?" "$CE1")" "issued"
+post Configuration/Process_Issuance.php "cohort_id=$C3" action=revoke "certificate_id=$CE1" "reason=Error en el nombre del participante" > /dev/null
+check "Diploma anulado con motivo" "$(q "SELECT CONCAT(status, '|', revocation_reason) FROM certificates WHERE id = ?" "$CE1")" "revoked|Error en el nombre del participante"
+post Configuration/Process_Issuance.php "cohort_id=$C3" action=prepare > /dev/null
+D1B="$(q "SELECT id FROM certificate_drafts WHERE replaces_certificate_id = ?" "$CE1")"
+check "Reemisión: borrador nuevo enlazado al anulado, vuelve a aval" "$(q "SELECT status FROM certificate_drafts WHERE id = ?" "$D1B")" "pending_endorsement"
+check "El rechazado se reenvía a aval" "$(q "SELECT status FROM certificate_drafts WHERE id = ?" "$D3")" "pending_endorsement"
+other_post_to Configuration/Process_Endorsement.php action=approve "drafts[]=$D1B" > /dev/null
+post Configuration/Process_Issuance.php "cohort_id=$C3" action=issue "drafts[]=$D1B" > /dev/null
+check "El diploma reemitido reemplaza al anulado" "$(q "SELECT CONCAT(status, '|', folio, '-', line) FROM certificates WHERE replaces_certificate_id = ?" "$CE1")" "issued|2-1"
+check "La emisión queda en la bitácora" "$(q "SELECT COUNT(*) FROM audit_log WHERE entity = 'certificates' AND action IN ('issue','revoke') AND entity_id IN (SELECT c.id FROM certificates c JOIN enrollments e ON e.id = c.enrollment_id WHERE e.cohort_id = ?)" "$C3")" "4"
+post Configuration/Process_User.php action=save "id=$UID4" "User=$U4" User_Name=Cuatro User_LastName=Prueba "Email=$U4@example.test" Status=Inactive > /dev/null
+post_file Configuration/Process_Signer.php action=delete "id=$SE" > /dev/null
+rm -rf "$EMD" "$PAGE.other"
 
 echo "Limpieza de catálogos de prueba"
 for pair in "study_types:$ST" "attached_units:$UN" "academy:$AC" "associates:$AS" "responsibles:$RE" "responsible_associates:$RA"; do

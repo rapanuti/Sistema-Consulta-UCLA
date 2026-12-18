@@ -39,7 +39,7 @@ erDiagram
     enrollments ||--o{ certificates : "recibe"
     certificate_templates ||--o{ certificates : "diseño"
     cohorts ||--o{ certificate_templates : "diseño del curso"
-    enrollments ||--o| certificate_drafts : "borrador"
+    enrollments ||--o{ certificate_drafts : "borradores (uno abierto)"
     certificate_drafts ||--o{ certificate_endorsements : "aval o rechazo"
     certificate_drafts |o--o| certificates : "al emitirse"
     registry_books ||--o{ certificates : "libro / folio / renglón"
@@ -61,9 +61,9 @@ erDiagram
 | `signers` / `cohort_signers` | Dos bancos de firmas: **académicas** (universidad) y de cada **aliada**, con cargo, vigencia e imagen; y quién firma cada cohorte | Un firmante es académico o de una aliada, nunca ambos |
 | `enrollments` | Participación y resultado (aprobado, asistió, ponente…) | Una por persona, cohorte y rol; asistencia 0–100 % |
 | `certificate_templates` | Plantilla **base** de la organización y **diseño propio de cada curso** (`cohort_id`, `base_template_id`), con tamaño y orientación | Versionadas: una versión no se edita (trigger); solo se activa o desactiva. `layout`: JSON con los elementos en mm (`text` con campos `{nombre}`…, `signature` con su casilla, `qr`, `logo`); quién firma cada casilla va en `cohort_signers.sort_order` |
-| `certificate_drafts` | Diploma en preparación, antes de emitir | Si la aliada exige aval, no queda listo ni se emite sin un aval aprobado posterior a cualquier rechazo; emitido y cancelado son finales |
+| `certificate_drafts` | Diploma en preparación, antes de emitir | Si la aliada exige aval, no queda listo ni se emite sin un aval aprobado posterior a cualquier rechazo; emitido y cancelado son finales. Varios por inscripción (reemisión, `replaces_certificate_id`), pero uno solo abierto (`open_enrollment_id`, migración 008) |
 | `certificate_endorsements` | Avales y rechazos de la aliada | Solo la aliada del curso, solo mientras espera aval; rechazo con motivo; no se modifica ni se borra |
-| `registry_books` | Libros de registro de títulos | Número de libro único por organización |
+| `registry_books` | Libros de registro de títulos | Número de libro único por organización; uno solo abierto a la vez (`open_organization_id`, migración 008) |
 | `certificates` | Diplomas emitidos | Ver abajo |
 | `audit_log` | Quién hizo qué, cuándo, desde dónde, con valor anterior y nuevo | **No se modifica ni se borra** (triggers) |
 

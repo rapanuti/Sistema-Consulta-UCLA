@@ -22,7 +22,7 @@ const ORIENTATIONS = ['landscape' => 'Horizontal', 'portrait' => 'Vertical'];
 const DIPLOMA_FIELDS = [
     'nombre' => ['Nombre completo del participante', 'MARÍA JOSÉ PÉREZ RODRÍGUEZ'],
     'documento' => ['Cédula o pasaporte', 'V-12.345.678'],
-    'motivo' => ['«haber aprobado», «haber asistido a» o «su participación como ponente en»', 'haber aprobado'],
+    'motivo' => ['«haber aprobado el», «haber asistido al» o «su participación como ponente en el»', 'haber aprobado el'],
     'tipo' => ['Tipo de programa', 'Diplomado'],
     'programa' => ['Nombre del programa', 'GESTIÓN DE PROYECTOS'],
     'horas' => ['Horas de la cohorte', '120'],
@@ -56,10 +56,10 @@ function page_dimensions(string $size, string $orientation): array
 /** Diseño inicial de una plantilla nueva (carta horizontal). */
 function default_layout(): array
 {
-    $t = fn (string $id, float $y, string $text, float $size, array $extra = []) => [
+    $t = fn (string $id, float $y, string $text, float $size, array $extra = []) => $extra + [
         'id' => $id, 'type' => 'text', 'x' => 20.0, 'y' => $y, 'w' => 239.4, 'text' => $text, 'size' => $size,
         'align' => 'center', 'weight' => 'normal', 'style' => 'normal', 'font' => 'serif', 'color' => '#1d1d1f',
-    ] + $extra;
+    ];
     return ['elements' => [
         ['id' => 'logo1', 'type' => 'logo', 'source' => 'institution', 'x' => 127.7, 'y' => 12.0, 'w' => 24.0],
         $t('t1', 40.0, 'UNIVERSIDAD CENTROCCIDENTAL «LISANDRO ALVARADO»', 16, ['weight' => 'bold']),
@@ -67,7 +67,7 @@ function default_layout(): array
         $t('t3', 62.0, 'Otorga el presente certificado a', 13, ['style' => 'italic']),
         $t('t4', 72.0, '{nombre}', 28, ['weight' => 'bold', 'color' => '#0b3d91']),
         $t('t5', 86.0, '{documento}', 12),
-        $t('t6', 97.0, "Por {motivo} el {tipo} «{programa}»,\ncon una duración de {horas} horas, del {fecha_inicio} al {fecha_fin}.", 13),
+        $t('t6', 97.0, "Por {motivo} {tipo} «{programa}»,\ncon una duración de {horas} horas, del {fecha_inicio} al {fecha_fin}.", 13),
         $t('t7', 118.0, '{lugar_fecha}', 11),
         ['id' => 's1', 'type' => 'signature', 'slot' => 1, 'x' => 30.0, 'y' => 140.0, 'w' => 65.0, 'size' => 9],
         ['id' => 's2', 'type' => 'signature', 'slot' => 2, 'x' => 107.2, 'y' => 140.0, 'w' => 65.0, 'size' => 9],
@@ -254,8 +254,7 @@ function render_diploma(array $layout, string $size, string $orientation, array 
                     break;
                 }
                 $html .= '<div class="d-el d-sign" style="' . $box . 'font-size:' . $el['size'] . 'pt">'
-                    . '<div class="d-sign-img">' . (!empty($s['image']) ? '<img src="' . e($s['image']) . '" alt="">' : '') . '</div>'
-                    . '<div class="d-sign-line"></div>'
+                    . '<table class="d-sign-img"><tr><td>' . (!empty($s['image']) ? '<img src="' . e($s['image']) . '" alt="">' : '') . '</td></tr></table>'
                     . '<div class="d-sign-name">' . e($s['name'] ?? 'Firma ' . $el['slot']) . '</div>'
                     . '<div class="d-sign-title">' . e($s['title'] ?? 'Cargo') . '</div></div>';
                 break;

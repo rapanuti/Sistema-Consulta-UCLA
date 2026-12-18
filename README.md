@@ -11,7 +11,8 @@ verificables en la web**. La UCLA es siempre la institución principal; a su lad
 Cada diploma tendrá un diseño propio por curso, firmas académicas y de la aliada, PDF, código QR,
 página pública de verificación, botón para agregarlo a LinkedIn y búsqueda pública por cédula.
 
-PHP 8.1+ sin framework, MariaDB 10.4+ (o MySQL 8) y Bootstrap 5.
+PHP 8.1+ sin framework, MariaDB 10.4+ (o MySQL 8) y Bootstrap 5. Dependencias con Composer:
+Dompdf (PDF del diploma) y chillerlan/php-qrcode (código QR).
 
 ## Estado y hoja de ruta
 
@@ -22,7 +23,7 @@ PHP 8.1+ sin framework, MariaDB 10.4+ (o MySQL 8) y Bootstrap 5.
 | 2.1 Modelo de diplomas | Aliadas con código, usuarios de aliadas, dos bancos de firmas, diseño por curso, aval antes de emitir | ✅ Hecha |
 | 2.2 Administración | Pantallas sobre el modelo nuevo: aliadas, usuarios, firmantes, programas, cohortes, participantes (también por CSV) | ✅ Lista |
 | 2.3 Diseñador | Plantillas base por organización e institucionales; diseño propio de cada cohorte con elementos que se arrastran, firmantes por casilla y versiones | ✅ Lista |
-| 2.4 Emisión | Aval, emisión en lote con libro/folio/renglón, PDF con QR y huella | Pendiente |
+| 2.4 Emisión | Libros de registro, preparación, aval en el portal de la aliada, emisión en lote con libro/folio/renglón, PDF con QR y huella, anulación y reemisión | ✅ Lista |
 | 2.5 Parte pública | Verificación, LinkedIn, búsqueda por cédula | Pendiente |
 | 2.6 Pantallas de error | 404, 403, 500, sesión vencida, mantenimiento; diploma anulado o no encontrado | Pendiente |
 
@@ -45,7 +46,13 @@ Documentación:
 2. Configuración: copie `.env.example` como `.env` y complete los datos de la base
    (con el contenedor anterior: puerto `3307`, usuario `root`, clave `ucla_dev`).
 
-3. Migraciones e importación al modelo nuevo (ver [docs/MODELO_DATOS.md](docs/MODELO_DATOS.md)):
+3. Dependencias (Composer 2):
+
+   ```bash
+   composer install
+   ```
+
+4. Migraciones e importación al modelo nuevo (ver [docs/MODELO_DATOS.md](docs/MODELO_DATOS.md)):
 
    ```bash
    php database/migrate.php
@@ -55,7 +62,7 @@ Documentación:
    En un servidor con datos, **respalde la base antes de migrar**: MariaDB no deshace los
    cambios de estructura, y una migración que falla a mitad deja la base a medio cambiar.
 
-4. Servidor:
+5. Servidor:
 
    ```bash
    php -S 127.0.0.1:8080 router.php
@@ -69,8 +76,8 @@ Documentación:
 Con el servidor en marcha (crea registros de prueba con prefijo `ZZ`; úsela solo en desarrollo):
 
 ```bash
-./tests/smoke.sh        # recorre las pantallas por HTTP (154 comprobaciones)
-php tests/db_test.php   # reglas del modelo e importación (69 comprobaciones)
+./tests/smoke.sh        # recorre las pantallas por HTTP (191 comprobaciones)
+php tests/db_test.php   # reglas del modelo e importación (73 comprobaciones)
 ```
 
 `db_test.php` también sirve contra otra base: `DB_PORT=3308 DB_PASS=… php tests/db_test.php`.
@@ -84,9 +91,11 @@ php tests/db_test.php   # reglas del modelo e importación (69 comprobaciones)
 | `Configuration/` | Procesadores de formularios (solo POST con token CSRF) |
 | `database/` | Migraciones numeradas, su ejecutor e importador desde las tablas heredadas |
 | `JS/app.js`, `CSS/` | Comportamiento y estilos (tema `macos.css`) |
-| `storage/` | Imágenes subidas (firmas). No se publica ni va a git: respáldela junto con la base |
+| `storage/` | Firmas, fondos y **PDF de los diplomas emitidos** (`storage/certificates/`). No se publica ni va a git: respáldela junto con la base; un PDF perdido no se puede reemplazar por otro distinto |
+| `vendor/` | Dependencias de Composer (`composer install`); no va a git |
 | `tests/` | Prueba de humo de punta a punta y pruebas de base de datos |
 | `docs/` | Diagnóstico, modelo de datos y plan |
 
-En producción con Apache, `.htaccess` impide servir `.env`, `includes/`, `database/`, `docs/`, `tests/`, `storage/` y los `.sql`.
-El servidor necesita las extensiones `gd` y `fileinfo` para recibir imágenes, y permiso de escritura en `storage/`.
+En producción con Apache, `.htaccess` impide servir `.env`, `includes/`, `database/`, `docs/`, `tests/`, `storage/`, `vendor/`, los `.sql` y los archivos de Composer.
+El servidor necesita las extensiones `gd`, `fileinfo`, `mbstring` y `dom`, y permiso de escritura en `storage/`.
+En producción defina `PUBLIC_BASE_URL` en `.env`: es la dirección que va en el QR de cada diploma y no cambia después de emitido.

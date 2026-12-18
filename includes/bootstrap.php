@@ -129,6 +129,9 @@ function require_login(): void
     }
     // El panel es del personal de la UCLA; los usuarios de aliadas tendrán su propio portal.
     if (!is_staff()) {
+        if (partner_roles((int) $_SESSION['Id_User'])) {
+            redirect('PHP/Partner_Endorsements.php');
+        }
         $_SESSION = [];
         session_regenerate_id(true);
         flash('error', 'Su usuario no tiene acceso al panel de la UCLA.');

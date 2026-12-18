@@ -1,0 +1,21 @@
+{
+    "name": "ucla/sistema-consulta",
+    "description": "Diplomas verificables de la UCLA",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.1",
+        "ext-gd": "*",
+        "ext-mbstring": "*",
+        "ext-mysqli": "*",
+        "dompdf/dompdf": "^3.1",
+        "chillerlan/php-qrcode": "^5.0"
+    },
+    "config": {
+        "platform": {
+            "php": "8.1.0"
+        },
+        "sort-packages": true,
+        "optimize-autoloader": true
+    }
+}

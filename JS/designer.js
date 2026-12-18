@@ -70,8 +70,7 @@
             case 'signature': {
                 const s = signerFor(el.slot);
                 return '<div class="d-el d-sign' + sel + '"' + attrs + ' style="' + box + 'font-size:' + el.size + 'pt">'
-                    + '<div class="d-sign-img">' + (s && s.image ? '<img src="' + esc(s.image) + '" alt="">' : '') + '</div>'
-                    + '<div class="d-sign-line"></div>'
+                    + '<table class="d-sign-img"><tr><td>' + (s && s.image ? '<img src="' + esc(s.image) + '" alt="" draggable="false">' : '') + '</td></tr></table>'
                     + '<div class="d-sign-name">' + esc(s ? s.name : 'Firma ' + el.slot) + '</div>'
                     + '<div class="d-sign-title">' + esc(s ? s.title : 'Cargo') + '</div>' + handle + '</div>';
             }

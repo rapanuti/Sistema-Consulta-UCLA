@@ -49,11 +49,12 @@ Cada etapa termina con pruebas (`db_test.php`, `smoke.sh`) y un recorrido en el 
    - *En el diseño de una cohorte se elige quién firma cada casilla: firmantes académicos de su organización o de toda la universidad, y los de la aliada que avala; solo firmas vigentes. Se avisa de las casillas sin firmante.*
    - *Fondo PNG o JPG hasta 5 MB (los JPG se conservan como JPG), guardado en `storage/templates/` y servido solo con sesión.*
    - *Pendiente para la etapa 4: el QR real (hoy es un recuadro) y los logos de organizaciones y aliadas, que llegan con su carga.*
-4. **Emisión**
-   - Borradores por cohorte; avalar o rechazar (usuarios de la aliada).
-   - Emisión en lote: número de registro, libro, folio y renglón.
-   - PDF generado del diseño, con QR y huella SHA-256.
-   - Anulación con motivo y reemisión.
+4. **Emisión** ✅
+   - Borradores por cohorte; avalar o rechazar (usuarios de la aliada). ✅ *`PHP/Issuance.php` → «Preparar diplomas» crea un borrador por cada aprobado o asistente (los que no aprobaron no reciben diploma). Si la aliada exige aval quedan «esperando aval»; si no, «listos». Lo que dice el diploma queda congelado en el borrador: si después cambian los datos o el diseño, «Preparar» los pone al día y, si hay aval, vuelven a la aliada.*
+   - *Portal de aliadas (`PHP/Partner_Endorsements.php`, `PHP/Partner_Certificates.php`): sus usuarios entran con el mismo inicio de sesión y solo ven los diplomas de sus cursos. Revisan cada uno y avalan o rechazan (con motivo) en lote; el rol «consulta» solo mira. Cada decisión queda en `certificate_endorsements` (inmutable).*
+   - Emisión en lote: número de registro, libro, folio y renglón. ✅ *`PHP/Registry_Books.php`: un libro abierto por organización (migración 008). Cada diploma ocupa el folio y renglón siguientes; número de registro `ORG-AÑO-00001`; código de verificación de 10 caracteres sin letras confusas (`XXXX-XXXX-XX`). Hasta 300 por vez. Todo o nada: si el libro se llena a mitad, no se emite ninguno ni queda PDF suelto.*
+   - PDF generado del diseño, con QR y huella SHA-256. ✅ *Dompdf con el mismo HTML del diseñador; imágenes incrustadas, sin acceso a la red. El certificado guarda un `snapshot` con todo lo que dice el diploma (datos, diseño, firmantes y rutas de las imágenes por su huella), así que el PDF se puede rehacer idéntico. La descarga (`PHP/Certificate_File.php`) comprueba la huella antes de entregarlo. El QR apunta a `PUBLIC_BASE_URL/Verify.php?id=<uuid>` (la página pública llega en la etapa 5).*
+   - Anulación con motivo y reemisión. ✅ *Anular pide motivo y no se deshace. Para reemitir se corrigen los datos y se usa «Preparar»: el nuevo borrador apunta al certificado anulado, pasa por el aval si corresponde y el nuevo diploma queda enlazado (`replaces_certificate_id`). Migración 008: varios borradores por inscripción, pero uno solo abierto.*
 5. **Parte pública**
    - `/verificar/{id}`: diploma, datos, estado y botones (PDF, LinkedIn, copiar enlace).
    - `/verificar`: búsqueda por código o por cédula exacta, con límite de consultas por IP.

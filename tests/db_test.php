@@ -54,7 +54,7 @@ function import(): string
 
 echo "Esquema\n";
 $applied = array_column(db_all('SELECT migration FROM schema_migrations'), 'migration');
-foreach (['001_users_password_hash.sql', '002_modelo_diplomas.sql', '003_vistas_sin_definer.sql', '004_aliadas_firmas_aval.sql', '005_rol_de_aliadas.sql', '006_usuarios_unicos.sql', '007_sigla_de_programa.sql'] as $m) {
+foreach (['001_users_password_hash.sql', '002_modelo_diplomas.sql', '003_vistas_sin_definer.sql', '004_aliadas_firmas_aval.sql', '005_rol_de_aliadas.sql', '006_usuarios_unicos.sql', '007_sigla_de_programa.sql', '008_reemision.sql'] as $m) {
     check("Migración $m aplicada", in_array($m, $applied, true));
 }
 check('Vistas heredadas sin DEFINER fijo', value("SELECT COUNT(*) FROM information_schema.views WHERE table_schema = DATABASE() AND security_type = 'DEFINER'") === '0');
@@ -143,7 +143,8 @@ try {
     rejects('Plantilla con diseño que no es JSON', "INSERT INTO certificate_templates (organization_id, name, layout) VALUES (?, 'ZZ', 'no es json')", [$org], 'ck_templates_layout');
     db_run("INSERT INTO certificate_templates (organization_id, name, layout) VALUES (?, 'ZZ', '{\"size\":\"letter\"}')", [$org]);
     $template = (int) $db->insert_id;
-    db_run("INSERT INTO registry_books (organization_id, book_number, opened_on) VALUES (?, 999, CURDATE())", [$org]);
+    // Cerrado, para no chocar con el libro abierto que la organización pueda tener (todo se revierte al final).
+    db_run("INSERT INTO registry_books (organization_id, book_number, opened_on, closed_on) VALUES (?, 999, CURDATE(), CURDATE())", [$org]);
     $book = (int) $db->insert_id;
 
     $insertCertificate = "INSERT INTO certificates (public_id, verification_code, registration_number, enrollment_id, template_id,
@@ -224,6 +225,11 @@ try {
     rejects('Si no requiere aval, no se pide', "UPDATE certificate_drafts SET status = 'pending_endorsement' WHERE id = ?", [$freeDraft], 'no requiere aval');
     db_run("UPDATE certificate_drafts SET status = 'ready' WHERE id = ?", [$freeDraft]);
     check('Sin exigencia de aval queda listo directamente', value('SELECT status FROM certificate_drafts WHERE id = ?', [$freeDraft]) === 'ready');
+    rejects('Solo un borrador abierto por inscripción', 'INSERT INTO certificate_drafts (enrollment_id, template_id, endorsing_partner_id, endorsement_required) VALUES (?, ?, ?, 0)', [$enrollment2, $cohortTemplate, $partnerFree], 'uq_drafts_open');
+    db_run('INSERT INTO certificate_drafts (enrollment_id, template_id, endorsing_partner_id, endorsement_required, replaces_certificate_id) VALUES (?, ?, ?, 1, ?)', [$enrollment, $cohortTemplate, $partner, $certificate]);
+    check('Reemisión: borrador nuevo junto al emitido, enlazado al certificado', value('SELECT COUNT(*) FROM certificate_drafts WHERE enrollment_id = ?', [$enrollment]) === '2');
+    db_run('INSERT INTO registry_books (organization_id, book_number, opened_on) SELECT ?, 1000, CURDATE() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM registry_books WHERE organization_id = ? AND closed_on IS NULL)', [$org, $org]);
+    rejects('Solo un libro abierto por organización', 'INSERT INTO registry_books (organization_id, book_number, opened_on) VALUES (?, 1001, CURDATE())', [$org], 'uq_registry_books_open');
 
     echo "Bitácora\n";
     audit('test', 'db_test', 1);

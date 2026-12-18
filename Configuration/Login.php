@@ -60,9 +60,11 @@ try {
     fail($error, 'No se pudo iniciar sesión. Intente de nuevo.', 'Login.php');
 }
 
-if (!access_of((int) $row['Id_User'])['staff']) {
-    audit('login_denied', 'session', null, null, ['reason' => 'sin acceso al panel'], (int) $row['Id_User']);
-    flash('error', 'Su usuario no tiene acceso al panel de la UCLA. El portal de organizaciones aliadas estará disponible próximamente.');
+// El personal de la UCLA entra al panel; los usuarios de aliadas, a su portal.
+$isStaff = access_of((int) $row['Id_User'])['staff'];
+if (!$isStaff && !partner_roles((int) $row['Id_User'])) {
+    audit('login_denied', 'session', null, null, ['reason' => 'sin permisos'], (int) $row['Id_User']);
+    flash('error', 'Su usuario no tiene permisos asignados. Comuníquese con un administrador.');
     redirect('Login.php');
 }
 
@@ -75,4 +77,4 @@ $_SESSION['Email'] = $row['Email'];
 $_SESSION['Level'] = $row['Level'];
 
 flash('success', 'Bienvenido, ' . trim($row['User_Name'] . ' ' . $row['User_LastName']) . '.');
-redirect('PHP/Dashboard.php');
+redirect($isStaff ? 'PHP/Dashboard.php' : 'PHP/Partner_Endorsements.php');

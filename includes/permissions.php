@@ -187,3 +187,42 @@ function organization_filter(string $column): array
     }
     return [$column . ' IN (' . implode(', ', array_fill(0, count($ids), '?')) . ')', $ids];
 }
+
+// ---------- Usuarios de aliadas ----------
+
+/** Aliadas del usuario y su papel en cada una: [partner_id => 'endorser'|'viewer']. */
+function partner_roles(int $userId): array
+{
+    $out = [];
+    foreach (db_all(
+        "SELECT m.partner_id, m.role FROM memberships m JOIN partners p ON p.id = m.partner_id
+         WHERE m.user_id = ? AND m.partner_id IS NOT NULL AND p.status = 'active'",
+        [$userId]
+    ) as $r) {
+        $out[(int) $r['partner_id']] = $r['role'];
+    }
+    return $out;
+}
+
+/**
+ * Para las páginas del portal de aliadas: exige sesión de un usuario de aliada.
+ * El personal de la UCLA va a su panel. @return array [partner_id => papel]
+ */
+function require_partner_user(): array
+{
+    if (!is_logged_in()) {
+        flash('error', 'Debe iniciar sesión para acceder.');
+        redirect('Login.php');
+    }
+    if (is_staff()) {
+        redirect('PHP/Dashboard.php');
+    }
+    $roles = partner_roles((int) $_SESSION['Id_User']);
+    if (!$roles) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+        flash('error', 'Su usuario no tiene acceso.');
+        redirect('Login.php');
+    }
+    return $roles;
+}
