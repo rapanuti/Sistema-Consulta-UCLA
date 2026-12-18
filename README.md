@@ -24,7 +24,7 @@ Dompdf (PDF del diploma) y chillerlan/php-qrcode (código QR).
 | 2.2 Administración | Pantallas sobre el modelo nuevo: aliadas, usuarios, firmantes, programas, cohortes, participantes (también por CSV) | ✅ Lista |
 | 2.3 Diseñador | Plantillas base por organización e institucionales; diseño propio de cada cohorte con elementos que se arrastran, firmantes por casilla y versiones | ✅ Lista |
 | 2.4 Emisión | Libros de registro, preparación, aval en el portal de la aliada, emisión en lote con libro/folio/renglón, PDF con QR y huella, anulación y reemisión | ✅ Lista |
-| 2.5 Parte pública | Verificación, LinkedIn, búsqueda por cédula | Pendiente |
+| 2.5 Parte pública | Verificación por QR, enlace o código; PDF, LinkedIn y copiar enlace; búsqueda por cédula completa | ✅ Lista |
 | 2.6 Pantallas de error | 404, 403, 500, sesión vencida, mantenimiento; diploma anulado o no encontrado | Pendiente |
 
 Documentación:
@@ -76,7 +76,7 @@ Documentación:
 Con el servidor en marcha (crea registros de prueba con prefijo `ZZ`; úsela solo en desarrollo):
 
 ```bash
-./tests/smoke.sh        # recorre las pantallas por HTTP (191 comprobaciones)
+./tests/smoke.sh        # recorre las pantallas por HTTP (214 comprobaciones)
 php tests/db_test.php   # reglas del modelo e importación (73 comprobaciones)
 ```
 
@@ -98,4 +98,6 @@ php tests/db_test.php   # reglas del modelo e importación (73 comprobaciones)
 
 En producción con Apache, `.htaccess` impide servir `.env`, `includes/`, `database/`, `docs/`, `tests/`, `storage/`, `vendor/`, los `.sql` y los archivos de Composer.
 El servidor necesita las extensiones `gd`, `fileinfo`, `mbstring` y `dom`, y permiso de escritura en `storage/`.
+Páginas públicas (sin sesión): `Verify.php` (verificación) y `Search.php` (búsqueda por cédula). Tienen un límite de
+consultas por dirección IP, guardado en `storage/ratelimit/` (solo una huella de la IP).
 En producción defina `PUBLIC_BASE_URL` en `.env`: es la dirección que va en el QR de cada diploma y no cambia después de emitido.

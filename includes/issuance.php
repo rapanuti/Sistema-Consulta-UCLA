@@ -564,6 +564,24 @@ function draft_html(array $draft): string
     );
 }
 
+/** Entrega el PDF emitido, solo si coincide con su huella. */
+function send_certificate_pdf(array $certificate, bool $inline = false): never
+{
+    $path = storage_root() . '/' . $certificate['pdf_path'];
+    if ($certificate['pdf_path'] === null || !is_file($path) || !hash_equals((string) $certificate['pdf_sha256'], hash_file('sha256', $path))) {
+        error_log('[ucla] PDF ausente o alterado: certificado ' . $certificate['id']);
+        http_response_code(500);
+        exit('El archivo del diploma no coincide con el emitido. Avise a la organización que lo emitió.');
+    }
+    header('Content-Type: application/pdf');
+    header('Content-Length: ' . filesize($path));
+    header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="diploma-' . $certificate['verification_code'] . '.pdf"');
+    header('Cache-Control: private, no-store');
+    header('X-Content-Type-Options: nosniff');
+    readfile($path);
+    exit;
+}
+
 /** Certificado si el usuario puede verlo (personal de la organización o aliada de la cohorte). */
 function find_certificate_for_user(string $id): ?array
 {

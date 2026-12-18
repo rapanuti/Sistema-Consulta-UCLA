@@ -1,0 +1,64 @@
+/* Parte pública: verificación y búsqueda. Sobria, legible y usable en el teléfono (se llega por QR). */
+body.public {
+    background: #f5f5f7;
+    color: #1d1d1f;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif;
+}
+.public-header {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid #e5e5ea;
+    padding: 0.75rem 0;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+@media (max-width: 575.98px) {
+    .public-header { position: static; }
+    .public-card { padding: 1.1rem; }
+}
+.public-card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.04);
+    padding: 1.5rem;
+}
+.status-banner {
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    font-size: 1.05rem;
+}
+.status-banner i { font-size: 2rem; }
+.status-valid { background: #e8f7ee; color: #0a6b34; }
+.status-revoked { background: #fdecec; color: #a4161a; }
+.diploma-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: 8px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+    background: #fff;
+}
+.diploma-frame .diploma { transform-origin: top left; }
+.diploma-frame.is-revoked::after {
+    content: "ANULADO";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 700 clamp(2rem, 9vw, 6rem) / 1 Helvetica, Arial, sans-serif;
+    color: rgba(164, 22, 26, 0.35);
+    transform: rotate(-18deg);
+    pointer-events: none;
+}
+.facts dt { font-weight: 500; color: #6e6e73; font-size: 0.85rem; }
+.facts dd { margin-bottom: 0.75rem; }
+.fingerprint { font-family: ui-monospace, Menlo, monospace; font-size: 0.75rem; word-break: break-all; }
+.code-input {
+    font-family: ui-monospace, Menlo, monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}

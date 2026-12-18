@@ -55,10 +55,11 @@ Cada etapa termina con pruebas (`db_test.php`, `smoke.sh`) y un recorrido en el 
    - Emisión en lote: número de registro, libro, folio y renglón. ✅ *`PHP/Registry_Books.php`: un libro abierto por organización (migración 008). Cada diploma ocupa el folio y renglón siguientes; número de registro `ORG-AÑO-00001`; código de verificación de 10 caracteres sin letras confusas (`XXXX-XXXX-XX`). Hasta 300 por vez. Todo o nada: si el libro se llena a mitad, no se emite ninguno ni queda PDF suelto.*
    - PDF generado del diseño, con QR y huella SHA-256. ✅ *Dompdf con el mismo HTML del diseñador; imágenes incrustadas, sin acceso a la red. El certificado guarda un `snapshot` con todo lo que dice el diploma (datos, diseño, firmantes y rutas de las imágenes por su huella), así que el PDF se puede rehacer idéntico. La descarga (`PHP/Certificate_File.php`) comprueba la huella antes de entregarlo. El QR apunta a `PUBLIC_BASE_URL/Verify.php?id=<uuid>` (la página pública llega en la etapa 5).*
    - Anulación con motivo y reemisión. ✅ *Anular pide motivo y no se deshace. Para reemitir se corrigen los datos y se usa «Preparar»: el nuevo borrador apunta al certificado anulado, pasa por el aval si corresponde y el nuevo diploma queda enlazado (`replaces_certificate_id`). Migración 008: varios borradores por inscripción, pero uno solo abierto.*
-5. **Parte pública**
-   - `/verificar/{id}`: diploma, datos, estado y botones (PDF, LinkedIn, copiar enlace).
-   - `/verificar`: búsqueda por código o por cédula exacta, con límite de consultas por IP.
-   - Metadatos para que el enlace se vea bien al compartirlo.
+5. **Parte pública** ✅
+   - Verificación: diploma, datos, estado y botones (PDF, LinkedIn, copiar enlace). ✅ *`Verify.php?id=<uuid>` (el enlace del QR) o `Verify.php?code=…` (el código impreso, con o sin guiones). Se dibuja desde el `snapshot`, con la cédula enmascarada también dentro del diploma (`V-•••••162`). El anulado lo dice con su fecha, se marca «ANULADO», no ofrece PDF ni LinkedIn y enlaza al diploma que lo reemplaza. La huella SHA-256 permite comprobar una copia del PDF.*
+   - Búsqueda por código o por cédula exacta, con límite de consultas por IP. ✅ *`Search.php`: cédula completa (acepta puntos), por POST para que no quede en la dirección ni en los registros; muestra el nombre y solo los diplomas vigentes. Si no hay diplomas, no revela el nombre. Límite: 30 códigos y 20 búsquedas cada 10 minutos por IP (`storage/ratelimit/`, solo una huella de la IP). Las páginas públicas piden no ser indexadas por buscadores.*
+   - Metadatos para que el enlace se vea bien al compartirlo. ✅ *Open Graph con el tipo, el programa, la organización y el estado; sin nombre ni cédula.*
+   - *LinkedIn: «Agregar a mi perfil» con nombre, organización, mes y año, enlace e identificador ya rellenos. Con `LINKEDIN_ORGANIZATION_ID` (o el campo de la organización) LinkedIn muestra el logo de la UCLA.*
 6. **Pantallas de error** (hoy no existen: el servidor muestra su página genérica o una página en blanco). Por analizar y diseñar con el mismo tema:
    - 404 página no encontrada, 403 sin permiso (p. ej., usuario de una aliada que intenta ver otra), 500 error interno con un código de referencia para buscarlo en el log, sesión vencida o formulario expirado (CSRF), mantenimiento.
    - En la parte pública: diploma no encontrado, diploma **anulado** (con fecha y aviso, sin ocultarlo), demasiadas consultas.
@@ -74,6 +75,6 @@ Cada etapa termina con pruebas (`db_test.php`, `smoke.sh`) y un recorrido en el 
 
 1. ~~¿"Academia" = organización aliada?~~ **Sí** (18-12-2026). Se fusionan; el número de la academia pasa a ser el código de la aliada.
 2. **¿Qué es el "Número de identificación" de cada estudio** (p. ej. 29762162)?
-3. **Generador de PDF.** El proyecto no usa Composer. Propuesta: agregar Composer con **Dompdf** (HTML a PDF, licencia LGPL), que permite usar el mismo diseño para la vista web y el PDF.
+3. ~~Generador de PDF~~ **Dompdf con Composer** (18-12-2026).
 4. **Dominio público** de las páginas de verificación (va impreso en el QR y no debe cambiar).
-5. **Cuántos dígitos de la cédula se muestran** en la página pública (propuesta: los 3 últimos, `V-*****162`).
+5. ~~Cuántos dígitos de la cédula se muestran~~ **Los 3 últimos** (18-12-2026), `V-•••••162`.

@@ -16,16 +16,4 @@ if ($certificate === null || $certificate['pdf_path'] === null) {
     http_response_code(404);
     exit('Diploma no encontrado.');
 }
-$path = storage_root() . '/' . $certificate['pdf_path'];
-// El archivo debe ser el mismo que se emitió: se compara con su huella.
-if (!is_file($path) || !hash_equals((string) $certificate['pdf_sha256'], hash_file('sha256', $path))) {
-    error_log('[ucla] PDF ausente o alterado: certificado ' . $certificate['id']);
-    http_response_code(500);
-    exit('El archivo del diploma no coincide con el emitido. Avise al administrador.');
-}
-header('Content-Type: application/pdf');
-header('Content-Length: ' . filesize($path));
-header('Content-Disposition: attachment; filename="diploma-' . $certificate['verification_code'] . '.pdf"');
-header('Cache-Control: private, no-store');
-header('X-Content-Type-Options: nosniff');
-readfile($path);
+send_certificate_pdf($certificate);

@@ -496,6 +496,44 @@ other_post_to Configuration/Process_Endorsement.php action=approve "drafts[]=$D1
 post Configuration/Process_Issuance.php "cohort_id=$C3" action=issue "drafts[]=$D1B" > /dev/null
 check "El diploma reemitido reemplaza al anulado" "$(q "SELECT CONCAT(status, '|', folio, '-', line) FROM certificates WHERE replaces_certificate_id = ?" "$CE1")" "issued|2-1"
 check "La emisión queda en la bitácora" "$(q "SELECT COUNT(*) FROM audit_log WHERE entity = 'certificates' AND action IN ('issue','revoke') AND entity_id IN (SELECT c.id FROM certificates c JOIN enrollments e ON e.id = c.enrollment_id WHERE e.cohort_id = ?)" "$C3")" "4"
+# Parte pública (sin sesión)
+CE2="$(q "SELECT id FROM certificates WHERE replaces_certificate_id = ?" "$CE1")"
+PUB1="$(q "SELECT public_id FROM certificates WHERE id = ?" "$CE1")"; PUB2="$(q "SELECT public_id FROM certificates WHERE id = ?" "$CE2")"
+CODE2="$(q "SELECT verification_code FROM certificates WHERE id = ?" "$CE2")"
+DOC1="$((N1 + 31))"
+check "Verificación pública por el enlace del QR" "$(curl -s -o "$PAGE.pub" -w '%{http_code}' "$BASE_URL/Verify.php?id=$PUB2")" "200"
+grep -q "Diploma válido" "$PAGE.pub" && ok "Muestra que el diploma es válido" || bad "Muestra que el diploma es válido"
+grep -q "PERSONA 1 EMISION $TAG" "$PAGE.pub" && ok "Muestra el nombre" || bad "Muestra el nombre"
+grep -q "$(php -r 'echo "V-" . str_repeat("•", strlen($argv[1]) - 3) . substr($argv[1], -3);' "$DOC1")" "$PAGE.pub" && ok "La cédula aparece enmascarada" || bad "La cédula aparece enmascarada"
+grep -q "$DOC1\|$(php -r 'echo number_format((int)$argv[1], 0, "", ".");' "$DOC1")" "$PAGE.pub" && bad "La cédula completa no aparece en ningún lado" || ok "La cédula completa no aparece en ningún lado"
+grep -q "linkedin.com/profile/add?startTask=CERTIFICATION_NAME" "$PAGE.pub" && ok "Botón de LinkedIn listo" || bad "Botón de LinkedIn listo"
+grep -q "data-copy=\"[^\"]*Verify.php?id=$PUB2\"" "$PAGE.pub" && ok "Botón de copiar enlace" || bad "Botón de copiar enlace"
+check "Descarga pública del PDF" "$(curl -s -o "$EMD/p.pdf" -w '%{http_code} %{content_type}' "$BASE_URL/Verify.php?id=$PUB2&pdf=1")" "200 application/pdf"
+check "El PDF público es el emitido" "$(shasum -a 256 "$EMD/p.pdf" | cut -d' ' -f1)" "$(q "SELECT pdf_sha256 FROM certificates WHERE id = ?" "$CE2")"
+curl -s -o "$PAGE.pub" "$BASE_URL/Verify.php?id=$PUB1"
+grep -q "Diploma anulado" "$PAGE.pub" && grep -q "Verify.php?id=$PUB2" "$PAGE.pub" && ok "El anulado lo dice y enlaza al que lo reemplaza" || bad "El anulado lo dice y enlaza al que lo reemplaza"
+grep -q "Descargar PDF" "$PAGE.pub" && bad "El anulado no ofrece PDF ni LinkedIn" || ok "El anulado no ofrece PDF ni LinkedIn"
+check "Del anulado no se descarga el PDF" "$(curl -s -o /dev/null -w '%{content_type}' "$BASE_URL/Verify.php?id=$PUB1&pdf=1" | cut -d';' -f1)" "text/html"
+check "El código impreso lleva a su diploma (con o sin guiones, en minúsculas)" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$BASE_URL/Verify.php?code=$(echo "$CODE2" | tr -d '-' | tr 'A-Z' 'a-z')")" "302 $BASE_URL/Verify.php?id=$PUB2"
+check "Código inexistente: no encontrado" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/Verify.php?code=2222-2222-22")" "404"
+check "Enlace mal formado: no encontrado" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/Verify.php?id=1%27%20OR%201=1")" "404"
+PJAR="$(mktemp)"
+search() { # $1 tipo $2 número
+    curl -s -b "$PJAR" -c "$PJAR" -o "$PAGE.pub" "$BASE_URL/Search.php"
+    local t; t=$(grep -o 'name="csrf_token" value="[a-f0-9]*"' "$PAGE.pub" | head -1 | sed 's/.*value="//; s/"//')
+    curl -s -b "$PJAR" -c "$PJAR" -o "$PAGE.pub" -w '%{http_code}' --data-urlencode "csrf_token=$t" --data-urlencode "document_type=$1" --data-urlencode "document_number=$2" "$BASE_URL/Search.php"
+}
+check "Búsqueda por cédula" "$(search V "$(php -r 'echo number_format((int)$argv[1], 0, "", ".");' "$DOC1")")" "200"
+grep -q "PERSONA 1 EMISION $TAG" "$PAGE.pub" && grep -q "Verify.php?id=$PUB2" "$PAGE.pub" && ok "Encuentra a la persona y su diploma vigente (acepta puntos)" || bad "Encuentra a la persona y su diploma vigente (acepta puntos)"
+grep -q "Verify.php?id=$PUB1" "$PAGE.pub" && bad "No lista los anulados" || ok "No lista los anulados"
+search V "${DOC1:0:5}" > /dev/null
+grep -q "PERSONA 1 EMISION $TAG" "$PAGE.pub" && bad "Una cédula incompleta no encuentra a nadie" || ok "Una cédula incompleta no encuentra a nadie"
+search V "$((N1 + 39))" > /dev/null
+grep -q "No hay diplomas vigentes" "$PAGE.pub" && ok "Sin diplomas: lo dice sin revelar el nombre" || bad "Sin diplomas: lo dice sin revelar el nombre"
+grep -q "REPROBADO" "$PAGE.pub" && bad "No revela a quien no tiene diploma" || ok "No revela a quien no tiene diploma"
+check "Sin token no busca" "$(curl -s -o "$PAGE.pub" -w '%{http_code}' --data "document_type=V&document_number=$DOC1" "$BASE_URL/Search.php"; grep -c "PERSONA 1 EMISION" "$PAGE.pub")" "2000"
+check "La búsqueda no deja la cédula en la dirección" "$(grep -c 'method="POST" action="[^"]*Search.php"' "$PAGE.pub")" "1"
+rm -f "$PJAR" "$PAGE.pub"
 post Configuration/Process_User.php action=save "id=$UID4" "User=$U4" User_Name=Cuatro User_LastName=Prueba "Email=$U4@example.test" Status=Inactive > /dev/null
 post_file Configuration/Process_Signer.php action=delete "id=$SE" > /dev/null
 rm -rf "$EMD" "$PAGE.other"
