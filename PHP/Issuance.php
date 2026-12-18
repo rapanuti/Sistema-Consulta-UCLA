@@ -56,7 +56,7 @@ page_start('Emisión · ' . $cohort['code'], 'programs', ['datatables' => true])
 
 <?php foreach ($blockers as $b): ?>
                 <div class="alert alert-warning py-2 mb-2"><i class="bx bx-error"></i> <?= e($b) ?>
-<?php if (str_contains($b, 'libro')): ?> <a href="<?= e(url('PHP/Registry_Books.php')) ?>">Libros de registro</a><?php elseif (str_contains($b, 'diseño') || str_contains($b, 'firm')): ?> <a href="<?= e(url('PHP/Template_Designer.php?cohort=' . $cohort['id'])) ?>">Ir al diseño</a><?php endif; ?>
+<?php if (str_contains($b, 'dirección pública')): ?> <a href="<?= e(url('PHP/Settings.php')) ?>">Ir a Ajustes</a><?php elseif (str_contains($b, 'libro')): ?> <a href="<?= e(url('PHP/Registry_Books.php')) ?>">Libros de registro</a><?php elseif (str_contains($b, 'diseño') || str_contains($b, 'firm')): ?> <a href="<?= e(url('PHP/Template_Designer.php?cohort=' . $cohort['id'])) ?>">Ir al diseño</a><?php endif; ?>
                 </div>
 <?php endforeach; ?>
 <?php if ($stale > 0): ?>

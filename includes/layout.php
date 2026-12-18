@@ -30,7 +30,7 @@ const MENU = [
     ],
     'PERFIL' => [
         ['key' => 'users', 'label' => 'Usuarios', 'icon' => 'bx-user-plus', 'href' => 'PHP/Users.php', 'admin' => true],
-        ['key' => 'settings', 'label' => 'Ajustes', 'icon' => 'bx-cog', 'soon' => true],
+        ['key' => 'settings', 'label' => 'Ajustes', 'icon' => 'bx-cog', 'href' => 'PHP/Settings.php', 'admin' => true],
     ],
 ];
 

@@ -45,7 +45,7 @@ login_token() { get "Login.php" > /dev/null; grep -o 'name="csrf_token" value="[
 flash_of() { get "$1" > /dev/null; grep -o 'App.showFlashes([^)]*)' "$PAGE"; }
 
 echo "Acceso sin sesión"
-for p in PHP/Dashboard.php PHP/Catalogs.php PHP/Partners.php PHP/Users.php PHP/Signers.php PHP/Programs.php PHP/Templates.php PHP/Template_Designer.php?new=1 PHP/Registry_Books.php PHP/Partner_Endorsements.php PHP/Logos.php; do
+for p in PHP/Dashboard.php PHP/Catalogs.php PHP/Partners.php PHP/Users.php PHP/Signers.php PHP/Programs.php PHP/Templates.php PHP/Template_Designer.php?new=1 PHP/Registry_Books.php PHP/Partner_Endorsements.php PHP/Logos.php PHP/Settings.php; do
     check "$p redirige al inicio de sesión" "$(get "$p")" "302 $BASE_URL/Login.php"
 done
 before=$(q "SELECT COUNT(*) FROM program_types")
@@ -426,6 +426,23 @@ SE="$(q "SELECT id FROM signers WHERE position_title = ?" "RECTOR E$TAG")"
 check "La pantalla de emisión carga" "$(get "PHP/Issuance.php?cohort=$C3" | cut -d' ' -f1)" "200"
 grep -q "no tiene diseño" "$PAGE" && ok "Sin diseño se avisa qué falta" || bad "Sin diseño se avisa qué falta"
 post Configuration/Process_Template.php action=save "cohort_id=$C3" template_id= "base_id=$T2" page_size=letter orientation=landscape "layout=$UNA_FIRMA" "signers[1]=$SE" > /dev/null
+# Ajustes: la dirección pública del QR
+if [ -z "$(grep -E '^PUBLIC_BASE_URL=.+' .env 2>/dev/null)" ]; then
+    q "UPDATE institutions SET verify_base_url = NULL" > /dev/null
+    get "PHP/Issuance.php?cohort=$C3" > /dev/null
+    grep -q "Falta definir la dirección pública" "$PAGE" && grep -q "PHP/Settings.php" "$PAGE" && ok "Sin dirección pública no se emite y se indica dónde definirla" || bad "Sin dirección pública no se emite y se indica dónde definirla"
+    check "La pantalla de Ajustes carga" "$(get PHP/Settings.php | cut -d' ' -f1)" "200"
+    grep -q "Todavía no está definida" "$PAGE" && ok "Ajustes avisa que falta la dirección" || bad "Ajustes avisa que falta la dirección"
+    post Configuration/Process_Settings.php public_url=http://diplomas.ucla.edu.ve confirm_change=1 > /dev/null
+    check "Una dirección pública sin https se rechaza" "$(q "SELECT IFNULL(verify_base_url, 'sin definir') FROM institutions ORDER BY id LIMIT 1")" "sin definir"
+    if [ "$(q "SELECT COUNT(*) FROM certificates")" != "0" ]; then
+        post Configuration/Process_Settings.php "public_url=$BASE_URL" > /dev/null
+        check "Con diplomas emitidos, cambiarla exige confirmación" "$(q "SELECT IFNULL(verify_base_url, 'sin definir') FROM institutions ORDER BY id LIMIT 1")" "sin definir"
+    fi
+    post Configuration/Process_Settings.php "public_url=$BASE_URL/" confirm_change=1 > /dev/null
+    check "Dirección pública guardada (sin barra final)" "$(q "SELECT verify_base_url FROM institutions ORDER BY id LIMIT 1")" "$BASE_URL"
+    check "El cambio queda en la bitácora" "$(q "SELECT JSON_VALUE(after_data, '$.verify_base_url') FROM audit_log WHERE action = 'update_settings' ORDER BY id DESC LIMIT 1")" "$BASE_URL"
+fi
 post Configuration/Process_Issuance.php "cohort_id=$C3" action=prepare > /dev/null
 check "Preparar: solo los aprobados, esperando aval" "$(q "SELECT GROUP_CONCAT(d.status) FROM certificate_drafts d JOIN enrollments e ON e.id = d.enrollment_id WHERE e.cohort_id = ?" "$C3")" "pending_endorsement,pending_endorsement,pending_endorsement"
 post Configuration/Process_Issuance.php "cohort_id=$C3" action=issue_all > /dev/null
@@ -448,6 +465,7 @@ check "Rechazo con motivo" "$(q "SELECT CONCAT(d.status, '|', ce.reason) FROM ce
 other_post_to Configuration/Process_Endorsement.php action=approve "drafts[]=$D1" "drafts[]=$((D1 + 1))" > /dev/null
 check "Avalados quedan listos para emitir" "$(q "SELECT GROUP_CONCAT(d.status ORDER BY d.id) FROM certificate_drafts d JOIN enrollments e ON e.id = d.enrollment_id WHERE e.cohort_id = ?" "$C3")" "ready,ready,rejected"
 check "El avalador no entra al panel de emisión" "$(other_get "PHP/Issuance.php?cohort=$C3")" "302 $BASE_URL/PHP/Partner_Endorsements.php"
+check "El avalador no entra a Ajustes" "$(other_get PHP/Settings.php)" "302 $BASE_URL/PHP/Partner_Endorsements.php"
 # Emisión
 post Configuration/Process_Issuance.php "cohort_id=$C3" action=issue_all > /dev/null
 check "Libro lleno: no se emite ninguno" "$(q "SELECT COUNT(*) FROM certificates c JOIN enrollments e ON e.id = c.enrollment_id WHERE e.cohort_id = ?" "$C3")" "0"
@@ -462,7 +480,7 @@ CE1="$(q "SELECT MIN(c.id) FROM certificates c JOIN enrollments e ON e.id = c.en
 ORGCODE="$(q "SELECT code FROM organizations WHERE id = ?" "$ORG")"
 check "Número de registro de la organización y el año" "$(q "SELECT registration_number REGEXP CONCAT('^', ?, '-', YEAR(CURDATE()), '-[0-9]{5}$') FROM certificates WHERE id = ?" "$ORGCODE" "$CE1")" "1"
 check "Código de verificación legible" "$(q "SELECT verification_code REGEXP '^[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{2}$' FROM certificates WHERE id = ?" "$CE1")" "1"
-check "El snapshot guarda el enlace del QR y el aval" "$(q "SELECT CONCAT(JSON_VALUE(snapshot, '$.verify_url') LIKE CONCAT('%/Verify.php?id=', public_id), '|', JSON_VALUE(snapshot, '$.endorsement.partner'), '|', JSON_VALUE(snapshot, '$.data.registro')) FROM certificates WHERE id = ?" "$CE1")" "1|AVALADORA $TAG|Libro $(q "SELECT book_number FROM registry_books WHERE id = ?" "$B2") · Folio 1 · N.º 1"
+check "El snapshot guarda el enlace del QR y el aval" "$(q "SELECT CONCAT(JSON_VALUE(snapshot, '$.verify_url') = CONCAT(?, '/Verify.php?id=', public_id), '|', JSON_VALUE(snapshot, '$.endorsement.partner'), '|', JSON_VALUE(snapshot, '$.data.registro')) FROM certificates WHERE id = ?" "$BASE_URL" "$CE1")" "1|AVALADORA $TAG|Libro $(q "SELECT book_number FROM registry_books WHERE id = ?" "$B2") · Folio 1 · N.º 1"
 PDFP="$(q "SELECT pdf_path FROM certificates WHERE id = ?" "$CE1")"
 check "PDF guardado con su huella" "$(shasum -a 256 "storage/$PDFP" | cut -d' ' -f1)" "$(q "SELECT pdf_sha256 FROM certificates WHERE id = ?" "$CE1")"
 check "El archivo es un PDF" "$(head -c 5 "storage/$PDFP")" "%PDF-"

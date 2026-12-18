@@ -55,20 +55,70 @@ function new_verification_code(): string
     return substr($c, 0, 4) . '-' . substr($c, 4, 4) . '-' . substr($c, 8, 2);
 }
 
-/** Raíz pública para los enlaces de verificación (la del QR). */
+/**
+ * Dirección pública configurada y de dónde sale: 'env' (PUBLIC_BASE_URL del servidor), 'settings'
+ * (Ajustes, institutions.verify_base_url) o null si nadie la definió todavía.
+ * @return array{0: ?string, 1: ?string}
+ */
+function configured_public_base_url(): array
+{
+    $env = env('PUBLIC_BASE_URL');
+    if ($env !== null) {
+        return [rtrim($env, '/'), 'env'];
+    }
+    $institution = db_one('SELECT verify_base_url FROM institutions ORDER BY id LIMIT 1');
+    $saved = trim((string) ($institution['verify_base_url'] ?? ''));
+    return $saved !== '' ? [rtrim($saved, '/'), 'settings'] : [null, null];
+}
+
+/** La dirección desde la que se está usando el sistema ahora mismo (sirve de sugerencia). */
+function current_site_url(): string
+{
+    $https = ($_SERVER['HTTPS'] ?? '') !== '' && ($_SERVER['HTTPS'] ?? '') !== 'off';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    return ($https ? 'https://' : 'http://') . $host . rtrim(env('APP_BASE_URL', ''), '/');
+}
+
+/** Raíz pública para los enlaces de verificación (la del QR). Sin configurar, la del navegador. */
 function public_base_url(): string
 {
-    $base = env('PUBLIC_BASE_URL');
-    if ($base === null) {
-        $institution = db_one('SELECT verify_base_url FROM institutions ORDER BY id LIMIT 1');
-        $base = $institution['verify_base_url'] ?? null;
+    return configured_public_base_url()[0] ?? current_site_url();
+}
+
+/**
+ * Valida una dirección pública. Exige https salvo en equipos locales (localhost, 127.0.0.1, *.test, *.localhost).
+ * @return array{0: ?string, 1: ?string} [dirección normalizada, error]
+ */
+function normalize_public_url(string $value): array
+{
+    $value = rtrim(trim($value), '/');
+    $parts = parse_url($value);
+    if ($value === '' || $parts === false || !isset($parts['scheme'], $parts['host'])) {
+        return [null, 'Escriba la dirección completa, por ejemplo https://diplomas.ucla.edu.ve'];
     }
-    if ($base === null) {
-        $https = ($_SERVER['HTTPS'] ?? '') !== '' && ($_SERVER['HTTPS'] ?? '') !== 'off';
-        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-        $base = ($https ? 'https://' : 'http://') . $host . rtrim(env('APP_BASE_URL', ''), '/');
+    $scheme = strtolower($parts['scheme']);
+    $host = strtolower($parts['host']);
+    if (!in_array($scheme, ['http', 'https'], true) || isset($parts['user']) || isset($parts['query']) || isset($parts['fragment'])) {
+        return [null, 'La dirección debe empezar con https:// y no llevar «?», «#» ni usuario.'];
     }
-    return rtrim($base, '/');
+    $local = in_array($host, ['localhost', '127.0.0.1', '[::1]'], true) || str_ends_with($host, '.localhost') || str_ends_with($host, '.test');
+    if ($scheme === 'http' && !$local) {
+        return [null, 'Use https://: el QR de los diplomas debe abrir una página segura.'];
+    }
+    if (!$local && !preg_match('/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/', $host)) {
+        return [null, 'El nombre del dominio no es válido.'];
+    }
+    $path = rtrim($parts['path'] ?? '', '/');
+    if ($path !== '' && !preg_match('#^(/[A-Za-z0-9._~-]+)+$#', $path)) {
+        return [null, 'La carpeta de la dirección solo puede llevar letras, números, puntos y guiones.'];
+    }
+    return [$scheme . '://' . $host . (isset($parts['port']) ? ':' . $parts['port'] : '') . $path, null];
+}
+
+function is_local_url(string $url): bool
+{
+    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+    return in_array($host, ['localhost', '127.0.0.1', '[::1]'], true) || str_ends_with($host, '.localhost') || str_ends_with($host, '.test');
 }
 
 function verify_url(string $publicId): string
@@ -278,6 +328,10 @@ function issuance_blockers(array $cohort, ?array $template): array
     }
     if (open_registry_book((int) $cohort['organization_id']) === null) {
         $out[] = 'La organización no tiene un libro de registro abierto.';
+    }
+    // La dirección va impresa en el QR: no se emite hasta que alguien la defina.
+    if (configured_public_base_url()[0] === null) {
+        $out[] = 'Falta definir la dirección pública del sistema, la que va en el QR de cada diploma.';
     }
     return $out;
 }
