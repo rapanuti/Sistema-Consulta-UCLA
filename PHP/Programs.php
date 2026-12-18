@@ -26,7 +26,7 @@ $canCreate = (bool) $organizations;
 
 $blank = json_encode([
     'id' => '', 'organization_id' => (string) ($organizations[0]['id'] ?? ''), 'program_type_id' => (string) ($types[0]['id'] ?? ''),
-    'name' => '', 'total_hours' => '', 'description' => '', 'competencies' => '',
+    'code' => '', 'name' => '', 'total_hours' => '', 'description' => '', 'competencies' => '',
 ]);
 
 page_start('Programas', 'programs', ['datatables' => true]);
@@ -62,11 +62,11 @@ page_start('Programas', 'programs', ['datatables' => true]);
     $canWrite = can_write_organization((int) $row['organization_id']);
     $json = json_encode([
         'id' => $row['id'], 'organization_id' => $row['organization_id'], 'program_type_id' => $row['program_type_id'],
-        'name' => $row['name'], 'total_hours' => $row['total_hours'], 'description' => $row['description'],
+        'code' => $row['code'], 'name' => $row['name'], 'total_hours' => $row['total_hours'], 'description' => $row['description'],
         'competencies' => $row['competencies'],
     ], JSON_UNESCAPED_UNICODE); ?>
                             <tr>
-                                <td><a href="<?= e(url('PHP/Cohorts.php?program=' . $row['id'])) ?>"><?= e($row['name']) ?></a></td>
+                                <td><a href="<?= e(url('PHP/Cohorts.php?program=' . $row['id'])) ?>"><?= e($row['name']) ?></a><br><?= $row['code'] !== null ? '<code>' . e($row['code']) . '</code>' : '<small class="text-warning">Sin sigla</small>' ?></td>
                                 <td><?= e($row['type_name']) ?></td>
                                 <td><?= e($row['organization_name']) ?></td>
                                 <td><?= $row['total_hours'] !== null ? (int) $row['total_hours'] : '<span class="text-muted">—</span>' ?></td>
@@ -112,7 +112,12 @@ page_start('Programas', 'programs', ['datatables' => true]);
 <?php endforeach; ?>
                                     </select>
                                 </div>
-                                <div class="col-md-9">
+                                <div class="col-md-3">
+                                    <label class="form-label" for="program_code">Sigla</label>
+                                    <input class="form-control text-uppercase" type="text" id="program_code" name="code" maxlength="12" pattern="[0-9A-Za-z]{2,12}" required>
+                                    <div class="form-text">Va en el código de las cohortes.</div>
+                                </div>
+                                <div class="col-md-6">
                                     <label class="form-label" for="program_name">Nombre</label>
                                     <input class="form-control" type="text" id="program_name" name="name" maxlength="200" required>
                                     <div class="form-text">Tal como saldrá en el diploma.</div>

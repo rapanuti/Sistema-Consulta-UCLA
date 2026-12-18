@@ -72,7 +72,7 @@ page_start('Cohortes · ' . $program['name'], 'programs', ['datatables' => true]
                                 <td><?= (int) $row['cohort_number'] ?> · <?= (int) $row['year'] ?><?= $row['period_label'] ? ' (' . e($row['period_label']) . ')' : '' ?><br><small class="text-muted"><?= (int) $row['hours'] ?> h<?= $row['modality'] ? ' · ' . e(COHORT_MODALITIES[$row['modality']]) : '' ?></small></td>
                                 <td class="text-nowrap"><?= e(date_es($row['starts_on'])) ?> – <?= e(date_es($row['ends_on'])) ?></td>
                                 <td><?= $row['endorser_name'] ? e($row['endorser_name']) : '<span class="text-muted">Solo la UCLA</span>' ?><?= $row['coorganizer_name'] ? '<br><small class="text-muted">Con ' . e($row['coorganizer_name']) . '</small>' : '' ?></td>
-                                <td><?= (int) $row['enrollments'] ?></td>
+                                <td><a href="<?= e(url('PHP/Enrollments.php?cohort=' . $row['id'])) ?>"><?= (int) $row['enrollments'] ?> <i class="bx bx-group"></i></a></td>
                                 <td><span class="badge <?= $badge ?>"><?= e(COHORT_STATUSES[$row['status']]) ?></span></td>
 <?php if ($canWrite): ?>
                                 <td class="text-end text-nowrap">

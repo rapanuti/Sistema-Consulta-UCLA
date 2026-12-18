@@ -56,7 +56,7 @@ erDiagram
 | `persons` | Ficha única de persona: estudiantes, responsables, firmantes | **Documento único** (tipo + número) |
 | `partners` / `partner_contacts` | **Organizaciones aliadas** (academias, fundaciones, empresas) y su persona responsable. Papel (`role`): **aliada** (acreditada, avala) o **coorganizador** (no avala). Incluye si su aval es obligatorio | **Código único** (mayúsculas, dígitos y guiones) y nombre único |
 | `program_types` | Curso, diplomado, taller… | Siglas únicas |
-| `programs` | El programa (lo que se ofrece) | Nombre único por organización y tipo |
+| `programs` | El programa (lo que se ofrece) | Nombre único por organización y tipo. `code`: sigla única en la organización (2–12 letras o números), va en el código de sus cohortes: `TIPO-ORG-SIGLA-COHORTE-AÑO[-ALIADA]` |
 | `cohorts` | Cada vez que se dicta: año, cohorte, fechas, modalidad, horas | **Código permanente único**; no se repite programa + año + cohorte; fin ≥ inicio |
 | `signers` / `cohort_signers` | Dos bancos de firmas: **académicas** (universidad) y de cada **aliada**, con cargo, vigencia e imagen; y quién firma cada cohorte | Un firmante es académico o de una aliada, nunca ambos |
 | `enrollments` | Participación y resultado (aprobado, asistió, ponente…) | Una por persona, cohorte y rol; asistencia 0–100 % |

@@ -20,7 +20,7 @@ PHP 8.1+ sin framework, MariaDB 10.4+ (o MySQL 8) y Bootstrap 5.
 | 0. Estabilización | Seguridad (CSRF, contraseñas, sesiones, consultas preparadas), errores corregidos, tema tipo macOS | ✅ Hecha |
 | 1. Modelo de datos | Esquema nuevo junto al heredado, importador repetible, certificados y bitácora inmutables, auditoría | ✅ Hecha |
 | 2.1 Modelo de diplomas | Aliadas con código, usuarios de aliadas, dos bancos de firmas, diseño por curso, aval antes de emitir | ✅ Hecha |
-| 2.2 Administración | Pantallas sobre el modelo nuevo: aliadas, usuarios, firmantes, programas, cohortes, participantes | 🔄 En curso |
+| 2.2 Administración | Pantallas sobre el modelo nuevo: aliadas, usuarios, firmantes, programas, cohortes, participantes (también por CSV) | ✅ Lista |
 | 2.3 Diseñador | Diseño del diploma por curso con elementos que se arrastran | Pendiente |
 | 2.4 Emisión | Aval, emisión en lote con libro/folio/renglón, PDF con QR y huella | Pendiente |
 | 2.5 Parte pública | Verificación, LinkedIn, búsqueda por cédula | Pendiente |
@@ -69,8 +69,8 @@ Documentación:
 Con el servidor en marcha (crea registros de prueba con prefijo `ZZ`; úsela solo en desarrollo):
 
 ```bash
-./tests/smoke.sh        # recorre las pantallas por HTTP (112 comprobaciones)
-php tests/db_test.php   # reglas del modelo e importación (67 comprobaciones)
+./tests/smoke.sh        # recorre las pantallas por HTTP (127 comprobaciones)
+php tests/db_test.php   # reglas del modelo e importación (69 comprobaciones)
 ```
 
 `db_test.php` también sirve contra otra base: `DB_PORT=3308 DB_PASS=… php tests/db_test.php`.

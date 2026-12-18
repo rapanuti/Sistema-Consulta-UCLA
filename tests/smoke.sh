@@ -260,24 +260,31 @@ other_post() {
 check "La pantalla de programas carga" "$(get PHP/Programs.php | cut -d' ' -f1)" "200"
 TYPE="$(q "SELECT MIN(id) FROM program_types WHERE status = 'active'")"
 ORG2="$(q "SELECT MAX(id) FROM organizations WHERE status = 'active' AND id <> ?" "$ORG")"
-r=$(post Configuration/Process_Program.php action=save "organization_id=$ORG" "program_type_id=$TYPE" "name=Programa $TAG" total_hours=40 "competencies=Uno")
+r=$(post Configuration/Process_Program.php action=save "organization_id=$ORG" "program_type_id=$TYPE" "code=$TAG" "name=Programa $TAG" total_hours=40 "competencies=Uno")
 PG="$(q "SELECT id FROM programs WHERE name = ?" "PROGRAMA $TAG")"
 check "Alta de programa lleva a sus cohortes" "$r" "$BASE_URL/PHP/Cohorts.php?program=$PG"
-post Configuration/Process_Program.php action=save "organization_id=$ORG" "program_type_id=$TYPE" "name=Programa $TAG" > /dev/null
+post Configuration/Process_Program.php action=save "organization_id=$ORG" "program_type_id=$TYPE" "code=X$TAG" "name=Programa $TAG" > /dev/null
 flash_of PHP/Programs.php | grep -q "Ya existe un programa" && ok "Programa repetido se rechaza" || bad "Programa repetido se rechaza"
 check "La pantalla de cohortes carga" "$(get "PHP/Cohorts.php?program=$PG" | cut -d' ' -f1)" "200"
 post Configuration/Process_Cohort.php "program_id=$PG" action=save cohort_number=1 year=2026 hours=40 > /dev/null
 C1="$(q "SELECT id FROM cohorts WHERE program_id = ? AND cohort_number = 1" "$PG")"
 PFX="$(q "SELECT CONCAT(t.code, '-', o.code) FROM programs p JOIN program_types t ON t.id = p.program_type_id JOIN organizations o ON o.id = p.organization_id WHERE p.id = ?" "$PG")"
-check "Cohorte solo de la UCLA: código sin aliada" "$(q "SELECT CONCAT(code, '|', IFNULL(endorsing_partner_id, '-'), '|', status) FROM cohorts WHERE id = ?" "$C1")" "$PFX-1-2026|-|open"
+check "Cohorte solo de la UCLA: código con la sigla y sin aliada" "$(q "SELECT CONCAT(code, '|', IFNULL(endorsing_partner_id, '-'), '|', status) FROM cohorts WHERE id = ?" "$C1")" "$PFX-$TAG-1-2026|-|open"
 post Configuration/Process_Cohort.php "program_id=$PG" action=save cohort_number=2 year=2026 hours=40 "endorsing_partner_id=$ALLY" > /dev/null
-check "Cohorte con aliada: su código va en el de la cohorte" "$(q "SELECT code FROM cohorts WHERE program_id = ? AND cohort_number = 2" "$PG")" "$PFX-2-2026-$(q "SELECT code FROM partners WHERE id = ?" "$ALLY")"
+check "Cohorte con aliada: su código va en el de la cohorte" "$(q "SELECT code FROM cohorts WHERE program_id = ? AND cohort_number = 2" "$PG")" "$PFX-$TAG-2-2026-$(q "SELECT code FROM partners WHERE id = ?" "$ALLY")"
 post Configuration/Process_Cohort.php "program_id=$PG" action=save cohort_number=1 year=2026 hours=40 > /dev/null
 flash_of "PHP/Cohorts.php?program=$PG" | grep -q "Ya existe la cohorte" && ok "Cohorte repetida se rechaza" || bad "Cohorte repetida se rechaza"
 post Configuration/Process_Cohort.php "program_id=$PG" action=save cohort_number=3 year=2026 hours=40 starts_on=2026-05-01 ends_on=2026-04-01 > /dev/null
 check "Fin antes del inicio se rechaza" "$(q "SELECT COUNT(*) FROM cohorts WHERE program_id = ? AND cohort_number = 3" "$PG")" "0"
 post Configuration/Process_Cohort.php "program_id=$PG" action=save "id=$C1" cohort_number=1 year=2026 hours=45 "endorsing_partner_id=$ALLY" status=closed starts_on=2026-01-10 ends_on=2026-03-10 > /dev/null
-check "Editar no cambia el código" "$(q "SELECT CONCAT(code, '|', hours, '|', status, '|', endorsing_partner_id) FROM cohorts WHERE id = ?" "$C1")" "$PFX-1-2026|45|closed|$ALLY"
+check "Editar no cambia el código" "$(q "SELECT CONCAT(code, '|', hours, '|', status, '|', endorsing_partner_id) FROM cohorts WHERE id = ?" "$C1")" "$PFX-$TAG-1-2026|45|closed|$ALLY"
+post Configuration/Process_Program.php action=save "id=$PG" "organization_id=$ORG" "program_type_id=$TYPE" "code=Z$TAG" "name=Programa $TAG" > /dev/null
+check "La sigla no cambia si ya hay cohortes con ella" "$(q "SELECT code FROM programs WHERE id = ?" "$PG")" "$TAG"
+NOCODE="$(q "SELECT MIN(p.id) FROM programs p WHERE p.code IS NULL AND p.status = 'active'")"
+if [ -n "$NOCODE" ]; then
+    post Configuration/Process_Cohort.php "program_id=$NOCODE" action=save cohort_number=99 year=2026 hours=10 > /dev/null
+    check "Sin sigla no se registran cohortes" "$(q "SELECT COUNT(*) FROM cohorts WHERE program_id = ? AND cohort_number = 99" "$NOCODE")" "0"
+fi
 post Configuration/Process_Program.php action=delete "id=$PG" > /dev/null
 check "Programa con cohortes abiertas no se da de baja" "$(q "SELECT status FROM programs WHERE id = ?" "$PG")" "active"
 # Emisor de una sola organización
@@ -286,9 +293,9 @@ post Configuration/Process_User.php action=save "User=$U3" User_Name=Tres User_L
 UID3="$(q "SELECT Id_User FROM users WHERE User = ?" "$U3")"
 post Configuration/Process_Membership.php "user_id=$UID3" action=add scope=organization "organization_id=$ORG" role=issuer > /dev/null
 login_other "$U3" "$UPASS" > /dev/null
-other_post Configuration/Process_Program.php action=save "organization_id=$ORG2" "program_type_id=$TYPE" "name=Ajeno $TAG" > /dev/null
+other_post Configuration/Process_Program.php action=save "organization_id=$ORG2" "program_type_id=$TYPE" "code=A$TAG" "name=Ajeno $TAG" > /dev/null
 check "Un emisor no registra programas en otra organización" "$(q "SELECT COUNT(*) FROM programs WHERE name = ?" "AJENO $TAG")" "0"
-other_post Configuration/Process_Program.php action=save "organization_id=$ORG" "program_type_id=$TYPE" "name=Propio $TAG" > /dev/null
+other_post Configuration/Process_Program.php action=save "organization_id=$ORG" "program_type_id=$TYPE" "code=B$TAG" "name=Propio $TAG" > /dev/null
 check "Un emisor registra programas en su organización" "$(q "SELECT COUNT(*) FROM programs WHERE name = ?" "PROPIO $TAG")" "1"
 OTHERPG="$(q "SELECT MIN(id) FROM programs WHERE organization_id <> ? AND status = 'active'" "$ORG")"
 if [ -n "$OTHERPG" ]; then
@@ -297,11 +304,48 @@ fi
 post Configuration/Process_Membership.php "user_id=$UID3" action=remove "membership_id=$(q "SELECT id FROM memberships WHERE user_id = ?" "$UID3")" > /dev/null
 post Configuration/Process_Membership.php "user_id=$UID3" action=add scope=organization "organization_id=$ORG" role=viewer > /dev/null
 login_other "$U3" "$UPASS" > /dev/null
-other_post Configuration/Process_Program.php action=save "organization_id=$ORG" "program_type_id=$TYPE" "name=Consulta $TAG" > /dev/null
+other_post Configuration/Process_Program.php action=save "organization_id=$ORG" "program_type_id=$TYPE" "code=C$TAG" "name=Consulta $TAG" > /dev/null
 check "Quien solo consulta no registra programas" "$(q "SELECT COUNT(*) FROM programs WHERE name = ?" "CONSULTA $TAG")" "0"
 post Configuration/Process_User.php action=save "id=$UID3" "User=$U3" User_Name=Tres User_LastName=Prueba "Email=$U3@example.test" Status=Inactive > /dev/null
 check "Programas y cohortes quedan en la bitácora" "$(q "SELECT COUNT(*) FROM audit_log WHERE (entity = 'programs' AND entity_id = ?) OR (entity = 'cohorts' AND entity_id = ?)" "$PG" "$C1")" "3"
 rm -f "$OTHER_JAR" "$PAGE.other"
+
+echo "Participantes"
+C2="$(q "SELECT id FROM cohorts WHERE program_id = ? AND cohort_number = 2" "$PG")"
+CSVD="$(mktemp -d)"
+N1="8$(date +%s | tail -c 7)"; N2="$((N1 + 1))"; N3="$((N1 + 2))"
+check "La pantalla de participantes carga" "$(get "PHP/Enrollments.php?cohort=$C2" | cut -d' ' -f1)" "200"
+check "La plantilla CSV se descarga" "$(curl -s -b "$JAR" -o /dev/null -w '%{http_code} %{content_type}' "$BASE_URL/PHP/Enrollment_Template.php")" "200 text/csv; charset=UTF-8"
+post Configuration/Process_Enrollment.php "cohort_id=$C2" action=add document_type=V "document_number=$N1" "first_name=Ana María" "last_name=Pérez" "email=Ana.$TAG@Example.test" participation=participant outcome=pending > /dev/null
+check "Participante agregado (persona nueva)" "$(q "SELECT CONCAT(p.first_name, '|', p.last_name, '|', p.email, '|', e.outcome) FROM enrollments e JOIN persons p ON p.id = e.person_id WHERE e.cohort_id = ? AND p.document_number = ?" "$C2" "$N1")" "ANA MARÍA|PÉREZ|ana.$(echo "$TAG" | tr 'A-Z' 'a-z')@example.test|pending"
+post Configuration/Process_Enrollment.php "cohort_id=$C2" action=add document_type=V "document_number=$N1" first_name=Ana last_name=Pérez participation=participant > /dev/null
+flash_of "PHP/Enrollments.php?cohort=$C2" | grep -q "ya está inscrita" && ok "No se inscribe dos veces" || bad "No se inscribe dos veces"
+printf '\xEF\xBB\xBFtipo_documento;numero_documento;nombres;apellidos;correo;participacion;resultado\r\nV;%s;Ana María;Pérez;;Participante;Aprobado\r\nV;%s.%s;José Ñúñez;Gómez;jose@example.test;Participante;\r\n;E-%s;John;Smith;;Ponente;Asistió\r\n' \
+    "$N1" "${N2:0:4}" "${N2:4}" "$N3" > "$CSVD/buena.csv"
+post_file Configuration/Process_Enrollment.php "cohort_id=$C2" action=import "csv=@$CSVD/buena.csv;type=text/csv" > /dev/null
+check "Planilla importada (acentos, BOM, «;», cédula con puntos)" \
+    "$(q "SELECT GROUP_CONCAT(CONCAT(p.document_type, p.document_number, ':', p.first_name, ':', e.participation, ':', e.outcome) ORDER BY p.document_number SEPARATOR ' ') FROM enrollments e JOIN persons p ON p.id = e.person_id WHERE e.cohort_id = ?" "$C2")" \
+    "V$N1:ANA MARÍA:participant:pending V$N2:JOSÉ ÑÚÑEZ:participant:pending E$N3:JOHN:speaker:attended"
+printf 'numero_documento,nombres,apellidos\n%s,Bien,Uno\n12,Mal,Documento\n%s,Repetido,Dos\n%s,Repetido,Tres\n' "$((N1 + 3))" "$((N1 + 4))" "$((N1 + 4))" > "$CSVD/mala.csv"
+post_file Configuration/Process_Enrollment.php "cohort_id=$C2" action=import "csv=@$CSVD/mala.csv;type=text/csv" > /dev/null
+check "Con una fila mala no se importa nada" "$(q "SELECT COUNT(*) FROM persons WHERE document_number = ?" "$((N1 + 3))")" "0"
+f="$(flash_of "PHP/Enrollments.php?cohort=$C2")"
+echo "$f" | grep -q "Fila 3: documento no válido" && echo "$f" | grep -q "Fila 5: repite el documento de la fila 4" && ok "El error indica la fila y el motivo" || bad "El error indica la fila y el motivo"
+printf 'nombre;correo\nX;y\n' > "$CSVD/sin_columnas.csv"
+post_file Configuration/Process_Enrollment.php "cohort_id=$C2" action=import "csv=@$CSVD/sin_columnas.csv;type=text/csv" > /dev/null
+flash_of "PHP/Enrollments.php?cohort=$C2" | grep -q "Faltan columnas" && ok "Planilla sin columnas obligatorias se rechaza" || bad "Planilla sin columnas obligatorias se rechaza"
+EID="$(q "SELECT e.id FROM enrollments e JOIN persons p ON p.id = e.person_id WHERE e.cohort_id = ? AND p.document_number = ?" "$C2" "$N2")"
+post Configuration/Process_Enrollment.php "cohort_id=$C2" action=update "id=$EID" outcome=not_approved grade=120 > /dev/null
+check "Nota fuera de rango se rechaza" "$(q "SELECT outcome FROM enrollments WHERE id = ?" "$EID")" "pending"
+post Configuration/Process_Enrollment.php "cohort_id=$C2" action=update "id=$EID" outcome=not_approved grade=8,5 attendance_percent=60 > /dev/null
+check "Resultado, nota y asistencia guardados" "$(q "SELECT CONCAT(outcome, '|', grade, '|', attendance_percent) FROM enrollments WHERE id = ?" "$EID")" "not_approved|8.50|60.00"
+post Configuration/Process_Enrollment.php "cohort_id=$C2" action=approve_pending > /dev/null
+check "Aprobar pendientes solo toca los pendientes" "$(q "SELECT GROUP_CONCAT(outcome ORDER BY id) FROM enrollments WHERE cohort_id = ?" "$C2")" "approved,not_approved,attended"
+check "La carga queda en la bitácora" "$(q "SELECT JSON_VALUE(after_data, '$.rows') FROM audit_log WHERE entity = 'enrollments' AND action = 'import' AND entity_id = ? ORDER BY id DESC LIMIT 1" "$C2")" "3"
+post Configuration/Process_Cohort.php "program_id=$PG" action=save "id=$C2" cohort_number=2 year=2026 hours=40 "endorsing_partner_id=$ALLY" status=cancelled > /dev/null
+post Configuration/Process_Enrollment.php "cohort_id=$C2" action=add document_type=V "document_number=$((N1 + 9))" first_name=Tarde last_name=Uno > /dev/null
+check "Una cohorte cancelada no admite participantes" "$(q "SELECT COUNT(*) FROM persons WHERE document_number = ?" "$((N1 + 9))")" "0"
+rm -rf "$CSVD"
 
 echo "Limpieza de catálogos de prueba"
 for pair in "study_types:$ST" "attached_units:$UN" "academy:$AC" "associates:$AS" "responsibles:$RE" "responsible_associates:$RA"; do

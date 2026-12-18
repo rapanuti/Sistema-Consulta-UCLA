@@ -22,6 +22,10 @@ if (!can_write_organization((int) $program['organization_id'])) {
 
 $id = input('id');
 $creating = $id === '';
+if ($creating && ($program['code'] ?? null) === null) {
+    flash('error', 'Asigne una sigla al programa (en Programas → Editar) antes de registrar cohortes: va en el código de cada una.');
+    redirect($back);
+}
 if (input('action') !== 'save' || (!$creating && !ctype_digit($id))) {
     flash('error', 'Solicitud no válida.');
     redirect($back);

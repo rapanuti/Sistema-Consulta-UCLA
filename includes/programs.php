@@ -13,7 +13,7 @@ function program_rows(): array
 {
     [$where, $params] = organization_filter('p.organization_id');
     return db_all(
-        "SELECT p.id, p.organization_id, p.program_type_id, p.name, p.total_hours, p.description, p.competencies,
+        "SELECT p.id, p.organization_id, p.program_type_id, p.code, p.name, p.total_hours, p.description, p.competencies,
                 o.name AS organization_name, o.code AS organization_code, t.name AS type_name, t.code AS type_code,
                 (SELECT COUNT(*) FROM cohorts c WHERE c.program_id = p.id) AS cohorts
          FROM programs p
@@ -54,6 +54,7 @@ function program_input(): array
     $v = [
         'organization_id' => input('organization_id'),
         'program_type_id' => input('program_type_id'),
+        'code' => strtoupper(input('code')),
         'name' => mb_strtoupper(input('name')),
         'total_hours' => input('total_hours'),
         'description' => input('description'),
@@ -66,6 +67,9 @@ function program_input(): array
     }
     if (!ctype_digit($v['program_type_id']) || db_one("SELECT 1 AS x FROM program_types WHERE id = ? AND status = 'active'", [$v['program_type_id']]) === null) {
         $errors[] = 'Seleccione el tipo de programa.';
+    }
+    if (!preg_match('/^[0-9A-Z]{2,12}$/', $v['code'])) {
+        $errors[] = 'La sigla es obligatoria: de 2 a 12 letras o números, sin espacios (va en el código de las cohortes).';
     }
     if ($v['name'] === '' || mb_strlen($v['name']) > 200) {
         $errors[] = 'El nombre es obligatorio (hasta 200 caracteres), tal como saldrá en el diploma.';
@@ -163,10 +167,10 @@ function cohort_input(bool $creating): array
     return [$v, $errors];
 }
 
-/** Código permanente: TIPO-ORG-COHORTE-AÑO[-ALIADA], único (con sufijo si choca). */
+/** Código permanente: TIPO-ORG-SIGLA-COHORTE-AÑO[-ALIADA], único (con sufijo si choca). */
 function new_cohort_code(array $program, int $number, int $year, ?int $endorsingPartnerId): string
 {
-    $parts = [$program['type_code'], $program['organization_code'], $number, $year];
+    $parts = [$program['type_code'], $program['organization_code'], $program['code'], $number, $year];
     if ($endorsingPartnerId !== null) {
         $parts[] = db_one('SELECT code FROM partners WHERE id = ?', [$endorsingPartnerId])['code'];
     }

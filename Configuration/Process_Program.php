@@ -57,6 +57,10 @@ if ($action === 'delete') {
 if (!$errors && $before !== null && $v['organization_id'] !== (int) $before['organization_id'] && (int) db_one('SELECT COUNT(*) AS n FROM cohorts WHERE program_id = ?', [$id])['n'] > 0) {
     $errors[] = 'El programa ya tiene cohortes: no puede pasar a otra organización.';
 }
+if (!$errors && $before !== null && $before['code'] !== null && $v['code'] !== $before['code']
+    && (int) db_one('SELECT COUNT(*) AS n FROM cohorts WHERE program_id = ? AND legacy_study_id IS NULL', [$id])['n'] > 0) {
+    $errors[] = 'La sigla ya está en el código de sus cohortes: no se puede cambiar.';
+}
 if ($errors) {
     flash('error', implode(' ', $errors));
     redirect($back);
@@ -83,7 +87,9 @@ try {
     });
 } catch (mysqli_sql_exception $error) {
     if ($error->getCode() === 1062) {
-        flash('error', 'Ya existe un programa con ese nombre y tipo en esa organización.');
+        flash('error', str_contains($error->getMessage(), 'uq_programs_code')
+            ? 'Ya existe un programa con la sigla ' . $v['code'] . ' en esa organización.'
+            : 'Ya existe un programa con ese nombre y tipo en esa organización.');
         redirect($back);
     }
     fail($error, 'No se pudo guardar el programa.', $back);
