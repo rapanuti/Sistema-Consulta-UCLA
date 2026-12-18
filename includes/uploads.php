@@ -28,14 +28,15 @@ function upload_present(string $field): bool
  * Valida y guarda la imagen del campo $field en storage/$folder.
  * @return array{0: ?array{path: string, sha256: string}, 1: ?string} [archivo, error]
  */
-function store_image(string $field, string $folder): array
+function store_image(string $field, string $folder, int $maxBytes = UPLOAD_MAX_BYTES, bool $keepJpeg = false): array
 {
+    $maxLabel = round($maxBytes / 1024 / 1024) . ' MB';
     $file = $_FILES[$field] ?? null;
     if (!is_array($file) || !is_string($file['tmp_name'] ?? null)) {
         return [null, 'No se recibió la imagen.'];
     }
-    if ($file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE || ($file['size'] ?? 0) > UPLOAD_MAX_BYTES) {
-        return [null, 'La imagen supera los 2 MB.'];
+    if ($file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE || ($file['size'] ?? 0) > $maxBytes) {
+        return [null, "La imagen supera los $maxLabel."];
     }
     if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
         return [null, 'No se pudo recibir la imagen. Intente de nuevo.'];
@@ -55,11 +56,17 @@ function store_image(string $field, string $folder): array
         if ($image === false) {
             return [null, 'La imagen está dañada.'];
         }
-        imagesavealpha($image, true);
         ob_start();
-        imagepng($image, null, 6);
+        if ($keepJpeg && $mime === 'image/jpeg') {
+            // Fondos fotográficos: en PNG pesarían varias veces más.
+            imagejpeg($image, null, 90);
+            $extension = 'jpg';
+        } else {
+            imagesavealpha($image, true);
+            imagepng($image, null, 6);
+            $extension = 'png';
+        }
         $bytes = (string) ob_get_clean();
-        $extension = 'png';
     } else {
         $bytes = (string) file_get_contents($file['tmp_name']);
         $extension = UPLOAD_TYPES[$mime];

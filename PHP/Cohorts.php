@@ -76,6 +76,7 @@ page_start('Cohortes · ' . $program['name'], 'programs', ['datatables' => true]
                                 <td><span class="badge <?= $badge ?>"><?= e(COHORT_STATUSES[$row['status']]) ?></span></td>
 <?php if ($canWrite): ?>
                                 <td class="text-end text-nowrap">
+                                    <a class="btn btn-sm edit-btn" title="Diseño del diploma" href="<?= e(url('PHP/Template_Designer.php?cohort=' . $row['id'])) ?>"><i class="bx bx-palette"></i></a>
                                     <button type="button" class="btn btn-sm edit-btn" title="Editar" data-target="#modal_cohort" data-mode="edit" data-record="<?= e($json) ?>"><i class="bx bx-edit"></i></button>
                                 </td>
 <?php endif; ?>

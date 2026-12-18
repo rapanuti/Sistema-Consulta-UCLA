@@ -31,7 +31,7 @@
 /* ---------- Base ---------- */
 html,
 body,
-body *:not(i):not([class^="bx"]):not([class*=" bx"]) {
+body *:not(i):not([class^="bx"]):not([class*=" bx"]):not(.diploma):not(.diploma *) {
   font-family: var(--mac-font) !important;
 }
 

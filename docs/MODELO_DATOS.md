@@ -60,7 +60,7 @@ erDiagram
 | `cohorts` | Cada vez que se dicta: año, cohorte, fechas, modalidad, horas | **Código permanente único**; no se repite programa + año + cohorte; fin ≥ inicio |
 | `signers` / `cohort_signers` | Dos bancos de firmas: **académicas** (universidad) y de cada **aliada**, con cargo, vigencia e imagen; y quién firma cada cohorte | Un firmante es académico o de una aliada, nunca ambos |
 | `enrollments` | Participación y resultado (aprobado, asistió, ponente…) | Una por persona, cohorte y rol; asistencia 0–100 % |
-| `certificate_templates` | Plantilla **base** de la organización y **diseño propio de cada curso** (`cohort_id`, `base_template_id`), con tamaño y orientación | Versionadas: una versión no se edita (trigger); solo se activa o desactiva |
+| `certificate_templates` | Plantilla **base** de la organización y **diseño propio de cada curso** (`cohort_id`, `base_template_id`), con tamaño y orientación | Versionadas: una versión no se edita (trigger); solo se activa o desactiva. `layout`: JSON con los elementos en mm (`text` con campos `{nombre}`…, `signature` con su casilla, `qr`, `logo`); quién firma cada casilla va en `cohort_signers.sort_order` |
 | `certificate_drafts` | Diploma en preparación, antes de emitir | Si la aliada exige aval, no queda listo ni se emite sin un aval aprobado posterior a cualquier rechazo; emitido y cancelado son finales |
 | `certificate_endorsements` | Avales y rechazos de la aliada | Solo la aliada del curso, solo mientras espera aval; rechazo con motivo; no se modifica ni se borra |
 | `registry_books` | Libros de registro de títulos | Número de libro único por organización |

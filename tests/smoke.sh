@@ -45,7 +45,7 @@ login_token() { get "Login.php" > /dev/null; grep -o 'name="csrf_token" value="[
 flash_of() { get "$1" > /dev/null; grep -o 'App.showFlashes([^)]*)' "$PAGE"; }
 
 echo "Acceso sin sesión"
-for p in PHP/Dashboard.php PHP/Academic_Data.php PHP/Academic_Consultation.php PHP/Register_Study.php PHP/Study_Information.php PHP/Partners.php PHP/Users.php PHP/Signers.php PHP/Programs.php; do
+for p in PHP/Dashboard.php PHP/Academic_Data.php PHP/Academic_Consultation.php PHP/Register_Study.php PHP/Study_Information.php PHP/Partners.php PHP/Users.php PHP/Signers.php PHP/Programs.php PHP/Templates.php PHP/Template_Designer.php?new=1; do
     check "$p redirige al inicio de sesión" "$(get "$p")" "302 $BASE_URL/Login.php"
 done
 before=$(q "SELECT COUNT(*) FROM studies")
@@ -346,6 +346,61 @@ post Configuration/Process_Cohort.php "program_id=$PG" action=save "id=$C2" coho
 post Configuration/Process_Enrollment.php "cohort_id=$C2" action=add document_type=V "document_number=$((N1 + 9))" first_name=Tarde last_name=Uno > /dev/null
 check "Una cohorte cancelada no admite participantes" "$(q "SELECT COUNT(*) FROM persons WHERE document_number = ?" "$((N1 + 9))")" "0"
 rm -rf "$CSVD"
+
+echo "Plantillas y diseño de diplomas"
+TPLD="$(mktemp -d)"
+php -r '$i=imagecreatetruecolor(600,400);imagefill($i,0,0,imagecolorallocate($i,250,245,230));imagepng($i,$argv[1]);' "$TPLD/fondo.png"
+php -r '$i=imagecreatetruecolor(300,90);imagefill($i,0,0,imagecolorallocate($i,255,255,255));imagestring($i,5,20,30,"Decano",imagecolorallocate($i,10,30,120));imagepng($i,$argv[1]);' "$TPLD/firma.png"
+LAYOUT="$(php -r 'require "includes/bootstrap.php"; require "includes/diploma.php"; echo json_encode(default_layout(), JSON_UNESCAPED_UNICODE);')"
+SIN_NOMBRE="${LAYOUT//\{nombre\}/sin campo}"
+FUERA="$(php -r '$l=json_decode($argv[1],true); $l["elements"][0]["x"]=9999; echo json_encode($l);' "$LAYOUT")"
+check "La pantalla de plantillas carga" "$(get PHP/Templates.php | cut -d' ' -f1)" "200"
+check "El diseñador carga" "$(get 'PHP/Template_Designer.php?new=1' | cut -d' ' -f1)" "200"
+post Configuration/Process_Template.php action=save "organization_id=$ORG" "name=Base $TAG" page_size=letter orientation=landscape "layout=$SIN_NOMBRE" > /dev/null
+check "Sin {nombre} no se guarda" "$(q "SELECT COUNT(*) FROM certificate_templates WHERE name = ?" "BASE $TAG")" "0"
+f="$(flash_of 'PHP/Template_Designer.php?new=1')"
+echo "$f" | grep -q 'debe mostrar el campo {nombre}' && ok "El error dice qué falta" || bad "El error dice qué falta"
+grep -q '"dirty":true' "$PAGE" && grep -q "BASE $TAG\|Base $TAG" "$PAGE" && ok "Lo diseñado se recupera tras el error" || bad "Lo diseñado se recupera tras el error"
+r=$(post Configuration/Process_Template.php action=save "organization_id=$ORG" "name=Base $TAG" page_size=letter orientation=landscape "layout=$LAYOUT")
+T1="$(q "SELECT id FROM certificate_templates WHERE name = ? AND version = 1" "BASE $TAG")"
+check "Plantilla base creada (versión 1)" "$r" "$BASE_URL/PHP/Template_Designer.php?template=$T1"
+post Configuration/Process_Template.php action=save "organization_id=$ORG" "name=Base $TAG" page_size=letter orientation=landscape "layout=$LAYOUT" > /dev/null
+check "Nombre de plantilla repetido se rechaza" "$(q "SELECT COUNT(*) FROM certificate_templates WHERE name = ?" "BASE $TAG")" "1"
+post_file Configuration/Process_Template.php action=save "template_id=$T1" page_size=a4 orientation=landscape "layout=$FUERA" "background=@$TPLD/fondo.png;type=image/png" > /dev/null
+T2="$(q "SELECT id FROM certificate_templates WHERE name = ? AND version = 2" "BASE $TAG")"
+check "Editar crea la versión 2 y retira la 1" "$(q "SELECT GROUP_CONCAT(CONCAT(version, ':', is_active, ':', page_size) ORDER BY version) FROM certificate_templates WHERE name = ?" "BASE $TAG")" "1:0:letter,2:1:a4"
+check "Un elemento fuera de la página se trae adentro" "$(q "SELECT JSON_VALUE(layout, '$.elements[0].x') <= 292 FROM certificate_templates WHERE id = ?" "$T2")" "1"
+check "El fondo se guarda fuera de la web" "$(q "SELECT background_path LIKE 'templates/%.png' FROM certificate_templates WHERE id = ?" "$T2")" "1"
+check "Con sesión se ve el fondo" "$(curl -s -b "$JAR" -o /dev/null -w '%{http_code} %{content_type}' "$BASE_URL/PHP/File.php?template=$T2")" "200 image/png"
+check "Sin sesión no se ve el fondo" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/PHP/File.php?template=$T2")" "403"
+post Configuration/Process_Template.php action=save "template_id=$T1" page_size=letter orientation=landscape "layout=$LAYOUT" > /dev/null
+check "Guardar sobre una versión vieja se rechaza" "$(q "SELECT MAX(version) FROM certificate_templates WHERE name = ?" "BASE $TAG")" "2"
+check "La versión vieja lleva a la vigente" "$(get "PHP/Template_Designer.php?template=$T1")" "302 $BASE_URL/PHP/Template_Designer.php?template=$T2"
+get "PHP/Template_Preview.php?template=$T2" > /dev/null
+grep -q 'MARÍA JOSÉ PÉREZ RODRÍGUEZ' "$PAGE" && grep -q "File.php?template=$T2" "$PAGE" && ok "Vista previa con datos de ejemplo y fondo" || bad "Vista previa con datos de ejemplo y fondo"
+# Diseño de una cohorte con su firmante
+post_file Configuration/Process_Signer.php action=save source=academic "organization_id=$ORG" document_type=V "document_number=$((N1 + 20))" first_name=Decano last_name=Prueba "position_title=Decano $TAG" "signature=@$TPLD/firma.png;type=image/png" > /dev/null
+SD="$(q "SELECT id FROM signers WHERE position_title = ?" "DECANO $TAG")"
+check "La cohorte aún no tiene diseño: parte de la plantilla" "$(get "PHP/Template_Designer.php?cohort=$C1&base=$T2" | cut -d' ' -f1)" "200"
+post Configuration/Process_Template.php action=save "cohort_id=$C1" template_id= "base_id=$T2" page_size=a4 orientation=landscape "layout=$LAYOUT" "signers[1]=$SG" > /dev/null
+check "Un firmante dado de baja no firma" "$(q "SELECT COUNT(*) FROM certificate_templates WHERE cohort_id = ?" "$C1")" "0"
+post Configuration/Process_Template.php action=save "cohort_id=$C1" template_id= "base_id=$T2" page_size=a4 orientation=landscape "layout=$LAYOUT" "signers[2]=$SD" > /dev/null
+CT="$(q "SELECT id FROM certificate_templates WHERE cohort_id = ? AND is_active = 1" "$C1")"
+check "Diseño de la cohorte: parte de la base y hereda el fondo" "$(q "SELECT CONCAT(base_template_id, '|', version, '|', background_path = (SELECT background_path FROM certificate_templates WHERE id = ?)) FROM certificate_templates WHERE id = ?" "$T2" "$CT")" "$T2|1|1"
+check "El firmante queda en su casilla" "$(q "SELECT CONCAT(signer_id, '@', sort_order) FROM cohort_signers WHERE cohort_id = ?" "$C1")" "$SD@2"
+flash_of "PHP/Template_Designer.php?cohort=$C1" > /dev/null
+grep -q "Faltan firmantes en las casillas 1, 3" "$PAGE" && ok "Avisa de las casillas sin firmante" || bad "Avisa de las casillas sin firmante"
+post Configuration/Process_Template.php action=save "cohort_id=$C1" template_id= "base_id=$T2" page_size=a4 orientation=landscape "layout=$LAYOUT" > /dev/null
+check "Dos personas guardando a la vez: gana la primera" "$(q "SELECT COUNT(*) FROM certificate_templates WHERE cohort_id = ?" "$C1")" "1"
+post Configuration/Process_Template.php action=save "cohort_id=$C1" "template_id=$CT" page_size=a4 orientation=portrait "layout=$LAYOUT" > /dev/null
+check "Nueva versión del diseño; sin firmantes, se quitan" "$(q "SELECT CONCAT(MAX(version), '|', (SELECT COUNT(*) FROM cohort_signers WHERE cohort_id = ?)) FROM certificate_templates WHERE cohort_id = ?" "$C1" "$C1")" "2|0"
+get "PHP/Template_Preview.php?template=$CT" > /dev/null
+grep -q "PROGRAMA $TAG" "$PAGE" && ok "La vista previa de la cohorte usa sus datos reales" || bad "La vista previa de la cohorte usa sus datos reales"
+post Configuration/Process_Template.php action=save "cohort_id=$C2" template_id= page_size=letter orientation=landscape "layout=$LAYOUT" > /dev/null
+check "Una cohorte cancelada no se diseña" "$(q "SELECT COUNT(*) FROM certificate_templates WHERE cohort_id = ?" "$C2")" "0"
+check "Cada versión queda en la bitácora" "$(q "SELECT COUNT(*) FROM audit_log WHERE entity = 'certificate_templates' AND entity_id IN (SELECT id FROM certificate_templates WHERE name = ? OR cohort_id = ?)" "BASE $TAG" "$C1")" "4"
+post_file Configuration/Process_Signer.php action=delete "id=$SD" > /dev/null
+rm -rf "$TPLD"
 
 echo "Limpieza de catálogos de prueba"
 for pair in "study_types:$ST" "attached_units:$UN" "academy:$AC" "associates:$AS" "responsibles:$RE" "responsible_associates:$RA"; do

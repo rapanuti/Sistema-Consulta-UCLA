@@ -1,0 +1,109 @@
+/*
+ * Diploma: medidas en mm, igual en la vista previa, el diseñador y el PDF.
+ * Solo propiedades que también entiende el generador de PDF (posición absoluta, bordes, tipografías base).
+ */
+.diploma {
+    position: relative;
+    overflow: hidden;
+    background: #fff;
+    color: #1d1d1f;
+    font-family: "Times New Roman", Times, serif;
+    box-sizing: border-box;
+}
+.diploma-bg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+}
+.d-el {
+    position: absolute;
+    box-sizing: border-box;
+}
+.d-text {
+    line-height: 1.25;
+    word-wrap: break-word;
+}
+.d-font-serif { font-family: "Times New Roman", Times, serif; }
+.d-font-sans { font-family: Helvetica, Arial, sans-serif; }
+.d-sign {
+    text-align: center;
+    font-family: Helvetica, Arial, sans-serif;
+    line-height: 1.2;
+}
+.d-sign-img {
+    height: 18mm;
+    position: relative;
+}
+.d-sign-img img {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2mm;
+    margin: 0 auto;
+    max-width: 100%;
+    max-height: 20mm;
+}
+.d-sign-line {
+    border-top: 0.3mm solid #1d1d1f;
+    margin: 0 3mm 1mm;
+}
+.d-sign-name { font-weight: bold; }
+.d-sign-title { font-size: 0.9em; }
+.d-qr img {
+    width: 100%;
+    height: 100%;
+}
+.d-qr span,
+.d-missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border: 0.3mm dashed #8e8e93;
+    color: #6e6e73;
+    font: 7pt Helvetica, Arial, sans-serif;
+    text-align: center;
+}
+.d-logo { height: auto; }
+
+/* ---------- Diseñador ---------- */
+.designer-stage {
+    background: #e5e5ea;
+    border-radius: 12px;
+    padding: 16px;
+    overflow: hidden;
+}
+.designer-viewport { position: relative; }
+.designer-viewport .diploma {
+    transform-origin: top left;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+}
+.designer-viewport .d-el { outline: 1px dashed transparent; }
+.designer-viewport.is-editable .d-el { cursor: move; }
+.designer-viewport.is-editable .d-el:hover { outline-color: rgba(0, 113, 227, 0.5); }
+.designer-viewport .d-el.is-selected { outline: 2px solid #0071e3; z-index: 5; }
+.d-handle {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    bottom: 0;
+    width: 8px;
+    cursor: ew-resize;
+    background: rgba(0, 113, 227, 0.25);
+}
+.designer-panel { max-height: calc(100vh - 140px); overflow-y: auto; }
+.field-chip {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.75rem;
+    padding: 0.1rem 0.4rem;
+}
+
+/* ---------- Vista previa para imprimir ---------- */
+.diploma-print { background: #8e8e93; margin: 0; padding: 24px; display: flex; justify-content: center; }
+@media print {
+    .diploma-print { background: none; padding: 0; display: block; }
+    .diploma-print-bar { display: none; }
+}

@@ -17,6 +17,7 @@ const MENU = [
             ['key' => 'study_information', 'label' => 'Consultar estudios', 'href' => 'PHP/Study_Information.php'],
         ]],
         ['key' => 'programs', 'label' => 'Programas y cohortes', 'icon' => 'bx-certification', 'href' => 'PHP/Programs.php'],
+        ['key' => 'templates', 'label' => 'Plantillas de diploma', 'icon' => 'bx-palette', 'href' => 'PHP/Templates.php'],
         ['key' => 'organizations', 'label' => 'Organizaciones', 'icon' => 'bx-buildings', 'children' => [
             ['key' => 'partners', 'label' => 'Aliadas y coorganizadores', 'href' => 'PHP/Partners.php'],
             ['key' => 'signers', 'label' => 'Firmantes', 'href' => 'PHP/Signers.php'],
@@ -51,6 +52,9 @@ function page_start(string $title, string $active, array $options = []): void
 <?php endif; ?>
     <link rel="stylesheet" href="<?= e(url('CSS/Sidebar.css')) ?>">
     <link rel="stylesheet" href="<?= e(url('CSS/macos.css')) ?>">
+<?php foreach ($options['css'] ?? [] as $css): ?>
+    <link rel="stylesheet" href="<?= e(url($css)) ?>">
+<?php endforeach; ?>
 </head>
 
 <body>
@@ -144,6 +148,9 @@ function page_end(): void
     <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script>
 <?php endif; ?>
     <script src="<?= e(url('JS/app.js')) ?>"></script>
+<?php foreach ($options['js'] ?? [] as $js): ?>
+    <script src="<?= e(url($js)) ?>"></script>
+<?php endforeach; ?>
     <script>
         window.App && App.showFlashes(<?= json_encode($flashes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>);
     </script>

@@ -41,7 +41,14 @@ Cada etapa termina con pruebas (`db_test.php`, `smoke.sh`) y un recorrido en el 
    - Programas y cohortes. ✅ *`PHP/Programs.php` y `PHP/Cohorts.php`. Código permanente al crear la cohorte: `TIPO-ORG-SIGLA-COHORTE-AÑO[-ALIADA]` (la sigla del programa evita que dos programas del mismo tipo y organización den el mismo código; no cambia una vez usada). La aliada es opcional («Solo la UCLA»). Cada usuario ve y edita solo sus organizaciones (administrador o emisor escriben; consulta solo lee). La aliada de una cohorte no cambia si ya hay diplomas en preparación.*
    - Inscripción de participantes, también por carga de planilla (CSV). ✅ *`PHP/Enrollments.php`. Uno a uno o por planilla (plantilla descargable; acepta «;» o «,», UTF-8 o Latin-1, cédulas con puntos o con la letra). La planilla se importa completa o nada, con el error por fila. La persona es única por documento: si ya existe se reutiliza su ficha y su nombre. Resultado, nota y asistencia por participante, y «Aprobar pendientes» en bloque.*
    - Retirar las pantallas y tablas heredadas una vez portadas.
-3. **Diseñador de diplomas** — lienzo tamaño carta u oficio, horizontal o vertical; fondo; elementos que se arrastran (textos con variables como `{nombre}` o `{horas}`, firmas, logos, QR); vista previa con datos reales; guardar como versión.
+3. **Diseñador de diplomas** — lienzo tamaño carta u oficio, horizontal o vertical; fondo; elementos que se arrastran (textos con variables como `{nombre}` o `{horas}`, firmas, logos, QR); vista previa con datos reales; guardar como versión. ✅
+   - *`PHP/Templates.php` (plantillas base: de una organización o de toda la universidad, estas solo para administradores) y `PHP/Template_Designer.php` (la misma pantalla diseña una plantilla base o el diploma de una cohorte, que parte de una base).*
+   - *Medidas en milímetros; el layout es JSON (`includes/diploma.php`) y el mismo HTML (`CSS/diploma.css`) sirve para el diseñador, la vista previa del servidor (`PHP/Template_Preview.php`) y el PDF de la etapa 4.*
+   - *Todo diploma debe mostrar `{nombre}`, `{programa}`, `{codigo_verificacion}` y el QR; un campo inexistente se rechaza. Si el guardado falla, lo diseñado se recupera.*
+   - *Guardar nunca modifica: crea la versión siguiente y retira la anterior. Si otra persona guardó antes, se avisa en vez de pisar su versión.*
+   - *En el diseño de una cohorte se elige quién firma cada casilla: firmantes académicos de su organización o de toda la universidad, y los de la aliada que avala; solo firmas vigentes. Se avisa de las casillas sin firmante.*
+   - *Fondo PNG o JPG hasta 5 MB (los JPG se conservan como JPG), guardado en `storage/templates/` y servido solo con sesión.*
+   - *Pendiente para la etapa 4: el QR real (hoy es un recuadro) y los logos de organizaciones y aliadas, que llegan con su carga.*
 4. **Emisión**
    - Borradores por cohorte; avalar o rechazar (usuarios de la aliada).
    - Emisión en lote: número de registro, libro, folio y renglón.
