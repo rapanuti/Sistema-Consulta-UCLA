@@ -70,7 +70,7 @@ $link = $snapshot['verify_url'];
 $fecha = fn (string $d) => date_long_es($d);
 // La vista previa al compartir no lleva el nombre ni la cédula: solo qué diploma es y su estado.
 public_page_start($valid ? 'Diploma válido de la UCLA' : 'Diploma anulado', 'verify', [
-    'description' => mb_convert_case((string) $data['tipo'], MB_CASE_TITLE) . ' «' . $data['programa'] . '» · ' . $data['organizacion'] . ' · código ' . $certificate['verification_code'],
+    'description' => (string) $data['tipo'] . ' «' . $data['programa'] . '» · ' . $data['organizacion'] . ' · código ' . $certificate['verification_code'],
 ]);
 ?>
         <div class="row g-4">
@@ -99,7 +99,7 @@ public_page_start($valid ? 'Diploma válido de la UCLA' : 'Diploma anulado', 've
                     <dl class="facts mb-3">
                         <dt>Cédula</dt>
                         <dd><?= e($masked) ?></dd>
-                        <dt><?= e(mb_convert_case((string) $data['tipo'], MB_CASE_TITLE)) ?></dt>
+                        <dt><?= e((string) $data['tipo']) ?></dt>
                         <dd><?= e($data['programa']) ?><?= (string) ($data['horas'] ?? '') !== '' ? ' · ' . e($data['horas']) . ' horas' : '' ?></dd>
                         <dt>Organización</dt>
                         <dd><?= e($data['organizacion']) ?></dd>

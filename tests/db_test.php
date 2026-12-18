@@ -101,6 +101,18 @@ $before = $counts();
 import();
 check('Repetir la importación no duplica', $counts() === $before, "$before → " . $counts());
 
+// Lo corregido en el modelo nuevo no se pisa al repetir la importación (salvo con --refresh).
+$imported = db_one('SELECT id, name FROM organizations WHERE legacy_unit_id IS NOT NULL ORDER BY id LIMIT 1');
+if ($imported !== null) {
+    db_run('UPDATE organizations SET name = ? WHERE id = ?', ['ZZ CORREGIDA', $imported['id']]);
+    try {
+        import();
+        check('Repetir la importación no pisa lo corregido', value('SELECT name FROM organizations WHERE id = ?', [$imported['id']]) === 'ZZ CORREGIDA');
+    } finally {
+        db_run('UPDATE organizations SET name = ? WHERE id = ?', [$imported['name'], $imported['id']]);
+    }
+}
+
 // Permanencia: si cambia un dato que forma parte del código heredado, el código no cambia.
 $study = db_one('SELECT s.Id_Studies, s.Id_Academy, a.Academy_Number FROM studies s JOIN academy a ON a.Id_Academy = s.Id_Academy ORDER BY s.Id_Studies LIMIT 1');
 if ($study !== null) {

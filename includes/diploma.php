@@ -186,6 +186,12 @@ function layout_signature_slots(array $layout): array
     return $slots;
 }
 
+/** Lo que dice el diploma como tipo: el título del tipo de programa tal cual, o su nombre en tipo título. */
+function diploma_type_label(?string $title, string $name): string
+{
+    return $title !== null && trim($title) !== '' ? trim($title) : mb_convert_case(mb_strtolower($name), MB_CASE_TITLE);
+}
+
 function date_long_es(?string $date): string
 {
     if (!$date) {
@@ -204,7 +210,7 @@ function diploma_sample_data(?array $cohort = null): array
     $data['lugar_fecha'] = 'Barquisimeto, ' . $data['fecha_emision'];
     if ($cohort !== null) {
         $data = array_merge($data, array_filter([
-            'tipo' => mb_convert_case(mb_strtolower($cohort['type_name']), MB_CASE_TITLE),
+            'tipo' => diploma_type_label($cohort['type_title'] ?? null, $cohort['type_name']),
             'programa' => $cohort['program_name'],
             'horas' => (string) (int) $cohort['hours'],
             'organizacion' => $cohort['organization_name'],

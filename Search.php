@@ -82,7 +82,7 @@ public_page_start('Buscar diplomas por cédula', 'search');
                 <a class="list-group-item list-group-item-action d-flex align-items-center gap-3" href="<?= e(url('Verify.php?id=' . $r['public_id'])) ?>">
                     <i class="bx bxs-badge-check text-success fs-3"></i>
                     <span class="me-auto">
-                        <strong><?= e(mb_convert_case((string) $s['tipo'], MB_CASE_TITLE)) ?> «<?= e($s['programa']) ?>»</strong><br>
+                        <strong><?= e((string) $s['tipo']) ?> «<?= e($s['programa']) ?>»</strong><br>
                         <small class="text-muted"><?= e($s['organizacion']) ?> · <?= e(date_long_es($r['issued_on'])) ?></small>
                     </span>
                     <i class="bx bx-chevron-right"></i>

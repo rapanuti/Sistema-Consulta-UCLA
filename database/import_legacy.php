@@ -2,11 +2,13 @@
 /**
  * Copia los datos de las tablas actuales al modelo nuevo (migración 002).
  *
- *   php database/import_legacy.php            importa y confirma
+ *   php database/import_legacy.php            importa lo que falte y confirma
  *   php database/import_legacy.php --dry-run  muestra el resultado sin guardar nada
+ *   php database/import_legacy.php --refresh  además vuelve a copiar lo ya importado
  *
- * Se puede repetir: cada fila nueva guarda el id de origen (legacy_*) y en una segunda
- * corrida se actualiza en vez de duplicarse. El código de una cohorte se asigna una sola
+ * Se puede repetir: cada fila nueva guarda el id de origen (legacy_*) y no se duplica.
+ * Las pantallas heredadas ya no existen y los datos se corrigen en el modelo nuevo, así que,
+ * por defecto, lo ya importado NO se toca: --refresh lo pisaría con el dato heredado. El código de una cohorte se asigna una sola
  * vez y no se vuelve a calcular (es un identificador permanente).
  * Todo ocurre en una transacción: si algo falla, no queda nada a medias.
  */
@@ -21,6 +23,7 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/../includes/bootstrap.php';
 
 $dryRun = in_array('--dry-run', $argv, true);
+$refresh = in_array('--refresh', $argv, true);
 $report = [];
 $warnings = [];
 
@@ -33,9 +36,12 @@ function count_up(string $entity, string $what): void
 /** Busca por id de origen; actualiza si existe, inserta si no. Devuelve el id nuevo. */
 function upsert_legacy(string $table, string $legacyColumn, int $legacyId, array $data, array $insertOnly = []): int
 {
+    global $refresh;
     $existing = db_one("SELECT id FROM `$table` WHERE `$legacyColumn` = ?", [$legacyId]);
     if ($existing !== null) {
-        if ($data) {
+        if (!$refresh) {
+            count_up($table, 'ya importadas');
+        } elseif ($data) {
             $set = implode(', ', array_map(fn ($c) => "`$c` = ?", array_keys($data)));
             $stmt = db_run("UPDATE `$table` SET $set WHERE id = ?", [...array_values($data), $existing['id']]);
             count_up($table, $stmt->affected_rows > 0 ? 'actualizadas' : 'sin cambios');

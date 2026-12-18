@@ -35,7 +35,7 @@ function find_cohort(string $id): ?array
     }
     [$where, $params] = organization_filter('p.organization_id');
     return db_one(
-        "SELECT c.*, p.name AS program_name, p.organization_id, o.name AS organization_name, t.name AS type_name,
+        "SELECT c.*, p.name AS program_name, p.organization_id, o.name AS organization_name, t.name AS type_name, t.certificate_title AS type_title,
                 o.code AS organization_code, pa.name AS endorser_name, pa.endorsement_required
          FROM cohorts c
          LEFT JOIN partners pa ON pa.id = c.endorsing_partner_id

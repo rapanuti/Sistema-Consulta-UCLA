@@ -18,16 +18,11 @@ const MENU = [
     'MENÚ' => [
         ['key' => 'dashboard', 'label' => 'Panel principal', 'icon' => 'bx-home-alt', 'href' => 'PHP/Dashboard.php'],
         ['key' => 'students', 'label' => 'Estudiantes', 'icon' => 'bx-group', 'soon' => true],
-        ['key' => 'studies', 'label' => 'Estudios', 'icon' => 'bx-book-bookmark', 'children' => [
-            ['key' => 'academic_data', 'label' => 'Registrar datos académicos', 'href' => 'PHP/Academic_Data.php'],
-            ['key' => 'academic_consultation', 'label' => 'Consultar datos académicos', 'href' => 'PHP/Academic_Consultation.php'],
-            ['key' => 'register_study', 'label' => 'Registrar estudio', 'href' => 'PHP/Register_Study.php'],
-            ['key' => 'study_information', 'label' => 'Consultar estudios', 'href' => 'PHP/Study_Information.php'],
-        ]],
         ['key' => 'programs', 'label' => 'Programas y cohortes', 'icon' => 'bx-certification', 'href' => 'PHP/Programs.php'],
         ['key' => 'templates', 'label' => 'Plantillas de diploma', 'icon' => 'bx-palette', 'href' => 'PHP/Templates.php'],
         ['key' => 'registry_books', 'label' => 'Libros de registro', 'icon' => 'bx-book', 'href' => 'PHP/Registry_Books.php'],
         ['key' => 'organizations', 'label' => 'Organizaciones', 'icon' => 'bx-buildings', 'children' => [
+            ['key' => 'catalogs', 'label' => 'Catálogos', 'href' => 'PHP/Catalogs.php'],
             ['key' => 'partners', 'label' => 'Aliadas y coorganizadores', 'href' => 'PHP/Partners.php'],
             ['key' => 'signers', 'label' => 'Firmantes', 'href' => 'PHP/Signers.php'],
             ['key' => 'logos', 'label' => 'Logos', 'href' => 'PHP/Logos.php'],

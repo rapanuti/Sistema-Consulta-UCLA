@@ -27,6 +27,7 @@ Dompdf (PDF del diploma) y chillerlan/php-qrcode (código QR).
 | 2.5 Parte pública | Verificación por QR, enlace o código; PDF, LinkedIn y copiar enlace; búsqueda por cédula completa | ✅ Lista |
 | 2.6 Pantallas de error | 404, 403, 500 con código de referencia, sesión vencida por inactividad, modo mantenimiento | ✅ Lista |
 | Logos | Carga de los logos de la UCLA, sus organizaciones y las aliadas (`PHP/Logos.php`), usados en el diseñador, la vista previa y el PDF | ✅ Listo |
+| Retiro de lo heredado | Pantallas de «datos académicos» y «estudios» reemplazadas por Catálogos y Programas; panel principal sobre el modelo nuevo; las direcciones viejas redirigen | ✅ Listo |
 
 Documentación:
 
@@ -60,6 +61,10 @@ Documentación:
    php database/import_legacy.php
    ```
 
+   El importador se puede repetir: agrega lo que falte y **no toca lo ya importado**, porque desde el
+   retiro de las pantallas heredadas los datos se corrigen en el modelo nuevo. `--refresh` vuelve a
+   copiar todo desde las tablas heredadas y pisa esas correcciones: úselo solo sobre una base nueva.
+
    En un servidor con datos, **respalde la base antes de migrar**: MariaDB no deshace los
    cambios de estructura, y una migración que falla a mitad deja la base a medio cambiar.
 
@@ -90,8 +95,8 @@ actividad (120 por defecto).
 Con el servidor en marcha (crea registros de prueba con prefijo `ZZ`; úsela solo en desarrollo):
 
 ```bash
-./tests/smoke.sh        # recorre las pantallas por HTTP (240 comprobaciones)
-php tests/db_test.php   # reglas del modelo e importación (73 comprobaciones)
+./tests/smoke.sh        # recorre las pantallas por HTTP (235 comprobaciones)
+php tests/db_test.php   # reglas del modelo e importación (74 comprobaciones)
 ```
 
 `db_test.php` también sirve contra otra base: `DB_PORT=3308 DB_PASS=… php tests/db_test.php`.

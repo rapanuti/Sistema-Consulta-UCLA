@@ -132,7 +132,10 @@
             if (form) fillForm(form, record, mode);
             const title = modalEl.querySelector('[data-modal-title]');
             const prefix = { create: 'Nueva ', edit: 'Editar ' }[mode] || 'Detalle de ';
-            if (title) title.textContent = prefix + (title.dataset.modalTitle || '');
+            if (title) {
+                // data-modal-new: título completo del alta cuando «Nueva …» no concuerda (p. ej., «Nuevo tipo»).
+                title.textContent = mode === 'create' && title.dataset.modalNew ? title.dataset.modalNew : prefix + (title.dataset.modalTitle || '');
+            }
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
         });
     }

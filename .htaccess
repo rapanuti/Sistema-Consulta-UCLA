@@ -16,4 +16,10 @@ ErrorDocument 405 /Error.php
     Require all denied
 </FilesMatch>
 
+# Pantallas heredadas retiradas: llevan a su reemplazo (anteponga la carpeta del sitio si no está en la raíz).
+Redirect 301 /PHP/Academic_Data.php /PHP/Catalogs.php
+Redirect 301 /PHP/Academic_Consultation.php /PHP/Catalogs.php
+Redirect 301 /PHP/Register_Study.php /PHP/Programs.php
+Redirect 301 /PHP/Study_Information.php /PHP/Programs.php
+
 RedirectMatch 404 ^/(includes|database|docs|tests|storage|vendor)(/|$)

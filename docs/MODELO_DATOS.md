@@ -1,6 +1,6 @@
 # Modelo de datos
 
-Esquema en `database/migrations/002_modelo_diplomas.sql`, ajustado en la fase 2 por `004_aliadas_firmas_aval.sql`. Convive con las tablas heredadas: las pantallas actuales siguen usando `studies`, `study_types`, etc. hasta que se porten (fases 2 y 3). Los datos se copian con el importador, que se puede repetir.
+Esquema en `database/migrations/002_modelo_diplomas.sql`, ajustado en la fase 2 por `004_aliadas_firmas_aval.sql`. Convive con las tablas heredadas, que ya no tienen pantallas: desde el retiro de lo heredado (fase 2) se conservan solo como origen del importador y como respaldo. Los datos se administran en el modelo nuevo (Catálogos, Programas, Aliadas). El importador se puede repetir: agrega lo que falte y no pisa lo ya importado, salvo con `--refresh`.
 
 ```bash
 php database/migrate.php                    # crea las tablas nuevas

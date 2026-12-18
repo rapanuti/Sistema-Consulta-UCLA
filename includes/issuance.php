@@ -85,7 +85,7 @@ function enrollment_full(int $enrollmentId): ?array
         "SELECT e.*, p.document_type, p.document_number, p.first_name, p.middle_name, p.last_name, p.second_last_name, p.email,
                 c.code AS cohort_code, c.cohort_number, c.year, c.starts_on, c.ends_on, c.hours, c.status AS cohort_status,
                 c.endorsing_partner_id, c.program_id,
-                pr.name AS program_name, pr.organization_id, t.name AS type_name,
+                pr.name AS program_name, pr.organization_id, t.name AS type_name, t.certificate_title AS type_title,
                 o.name AS organization_name, o.code AS organization_code,
                 pa.name AS endorser_name, pa.endorsement_required
          FROM enrollments e
@@ -127,7 +127,7 @@ function diploma_person_data(array $e): array
         'nombre' => mb_strtoupper($name),
         'documento' => format_document($e['document_type'], $e['document_number']),
         'motivo' => diploma_reason($e['participation'], $e['outcome']),
-        'tipo' => mb_convert_case(mb_strtolower($e['type_name']), MB_CASE_TITLE),
+        'tipo' => diploma_type_label($e['type_title'] ?? null, $e['type_name']),
         'programa' => $e['program_name'],
         'horas' => (string) (int) $e['hours'],
         'organizacion' => $e['organization_name'],
