@@ -16,6 +16,7 @@ const MENU = [
             ['key' => 'register_study', 'label' => 'Registrar estudio', 'href' => 'PHP/Register_Study.php'],
             ['key' => 'study_information', 'label' => 'Consultar estudios', 'href' => 'PHP/Study_Information.php'],
         ]],
+        ['key' => 'programs', 'label' => 'Programas y cohortes', 'icon' => 'bx-certification', 'href' => 'PHP/Programs.php'],
         ['key' => 'organizations', 'label' => 'Organizaciones', 'icon' => 'bx-buildings', 'children' => [
             ['key' => 'partners', 'label' => 'Aliadas y coorganizadores', 'href' => 'PHP/Partners.php'],
             ['key' => 'signers', 'label' => 'Firmantes', 'href' => 'PHP/Signers.php'],

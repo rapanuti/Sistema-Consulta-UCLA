@@ -63,9 +63,9 @@ echo "Importación\n";
 // Trae lo que se haya cargado en las tablas heredadas desde la última importación
 // (por ejemplo, por la prueba de humo), para comparar sobre datos al día.
 import();
-check('Una organización por unidad adscrita', value('SELECT COUNT(*) FROM organizations') === value('SELECT COUNT(*) FROM attached_units'));
-check('Un tipo de programa por tipo de estudio', value('SELECT COUNT(*) FROM program_types') === value('SELECT COUNT(*) FROM study_types'));
-check('Una cohorte por estudio', value('SELECT COUNT(*) FROM cohorts') === value('SELECT COUNT(*) FROM studies'));
+check('Una organización por unidad adscrita', value('SELECT COUNT(*) FROM organizations WHERE legacy_unit_id IS NOT NULL') === value('SELECT COUNT(*) FROM attached_units'));
+check('Un tipo de programa por tipo de estudio', value('SELECT COUNT(*) FROM program_types WHERE legacy_study_type_id IS NOT NULL') === value('SELECT COUNT(*) FROM study_types'));
+check('Una cohorte por estudio', value('SELECT COUNT(*) FROM cohorts WHERE legacy_study_id IS NOT NULL') === value('SELECT COUNT(*) FROM studies'));
 check('Una aliada por asociado y por academia', value('SELECT COUNT(*) FROM partners WHERE legacy_associate_id IS NOT NULL OR legacy_academy_id IS NOT NULL') === value('SELECT (SELECT COUNT(*) FROM associates) + (SELECT COUNT(*) FROM academy)'));
 check('La tabla academies se retiró (son aliadas)', value("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'academies'") === '0');
 check('Los asociados son coorganizadores', value("SELECT COUNT(*) FROM partners WHERE legacy_associate_id IS NOT NULL AND role <> 'coorganizador'") === '0');

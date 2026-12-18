@@ -129,3 +129,61 @@ function sync_legacy_level(int $userId): void
         [$userId, $userId]
     );
 }
+
+/**
+ * Organizaciones que el usuario puede ver: null = todas (permiso en toda la UCLA).
+ * @return list<int>|null
+ */
+function visible_organization_ids(): ?array
+{
+    if (!is_logged_in()) {
+        return [];
+    }
+    $userId = (int) $_SESSION['Id_User'];
+    if (access_of($userId)['admin']) {
+        return null;
+    }
+    $rows = db_all('SELECT organization_id, role FROM memberships WHERE user_id = ? AND partner_id IS NULL', [$userId]);
+    if (!$rows) {
+        // Sin permisos registrados (importación pendiente): nivel heredado.
+        return access_of($userId)['staff'] ? null : [];
+    }
+    $ids = [];
+    foreach ($rows as $r) {
+        if ($r['organization_id'] === null) {
+            return null;
+        }
+        $ids[] = (int) $r['organization_id'];
+    }
+    return $ids;
+}
+
+/** ¿Puede registrar y editar programas y cohortes de esta organización? (admin o issuer) */
+function can_write_organization(int $organizationId): bool
+{
+    if (!is_logged_in()) {
+        return false;
+    }
+    $userId = (int) $_SESSION['Id_User'];
+    if (access_of($userId)['admin']) {
+        return true;
+    }
+    return db_one(
+        "SELECT 1 AS x FROM memberships WHERE user_id = ? AND partner_id IS NULL AND role IN ('admin','issuer')
+           AND (organization_id IS NULL OR organization_id = ?)",
+        [$userId, $organizationId]
+    ) !== null;
+}
+
+/** Condición SQL para limitar a las organizaciones visibles: [sql, params]. */
+function organization_filter(string $column): array
+{
+    $ids = visible_organization_ids();
+    if ($ids === null) {
+        return ['1 = 1', []];
+    }
+    if (!$ids) {
+        return ['1 = 0', []];
+    }
+    return [$column . ' IN (' . implode(', ', array_fill(0, count($ids), '?')) . ')', $ids];
+}

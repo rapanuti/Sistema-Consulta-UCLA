@@ -45,7 +45,7 @@ login_token() { get "Login.php" > /dev/null; grep -o 'name="csrf_token" value="[
 flash_of() { get "$1" > /dev/null; grep -o 'App.showFlashes([^)]*)' "$PAGE"; }
 
 echo "Acceso sin sesión"
-for p in PHP/Dashboard.php PHP/Academic_Data.php PHP/Academic_Consultation.php PHP/Register_Study.php PHP/Study_Information.php PHP/Partners.php PHP/Users.php PHP/Signers.php; do
+for p in PHP/Dashboard.php PHP/Academic_Data.php PHP/Academic_Consultation.php PHP/Register_Study.php PHP/Study_Information.php PHP/Partners.php PHP/Users.php PHP/Signers.php PHP/Programs.php; do
     check "$p redirige al inicio de sesión" "$(get "$p")" "302 $BASE_URL/Login.php"
 done
 before=$(q "SELECT COUNT(*) FROM studies")
@@ -248,6 +248,60 @@ check "Baja lógica del firmante" "$(q "SELECT status FROM signers WHERE id = ?"
 check "Alta, edición y baja quedan en la bitácora" "$(q "SELECT GROUP_CONCAT(action ORDER BY id) FROM audit_log WHERE entity = 'signers' AND entity_id = ?" "$SG")" "create,update,deactivate"
 post_file Configuration/Process_Signer.php action=delete "id=$(q "SELECT id FROM signers WHERE position_title = ?" "DIRECTOR $TAG")" > /dev/null
 rm -rf "$IMG"
+
+echo "Programas y cohortes"
+other_post() {
+    local path="$1"; shift
+    curl -s -b "$OTHER_JAR" -c "$OTHER_JAR" -o "$PAGE.other" "$BASE_URL/PHP/Dashboard.php"
+    local t; t=$(grep -o 'name="csrf-token" content="[a-f0-9]*"' "$PAGE.other" | head -1 | sed 's/.*content="//; s/"//')
+    local args=(); for kv in "$@"; do args+=(--data-urlencode "$kv"); done
+    curl -s -b "$OTHER_JAR" -c "$OTHER_JAR" -o /dev/null -w '%{redirect_url}' "${args[@]}" --data-urlencode "csrf_token=$t" "$BASE_URL/$path"
+}
+check "La pantalla de programas carga" "$(get PHP/Programs.php | cut -d' ' -f1)" "200"
+TYPE="$(q "SELECT MIN(id) FROM program_types WHERE status = 'active'")"
+ORG2="$(q "SELECT MAX(id) FROM organizations WHERE status = 'active' AND id <> ?" "$ORG")"
+r=$(post Configuration/Process_Program.php action=save "organization_id=$ORG" "program_type_id=$TYPE" "name=Programa $TAG" total_hours=40 "competencies=Uno")
+PG="$(q "SELECT id FROM programs WHERE name = ?" "PROGRAMA $TAG")"
+check "Alta de programa lleva a sus cohortes" "$r" "$BASE_URL/PHP/Cohorts.php?program=$PG"
+post Configuration/Process_Program.php action=save "organization_id=$ORG" "program_type_id=$TYPE" "name=Programa $TAG" > /dev/null
+flash_of PHP/Programs.php | grep -q "Ya existe un programa" && ok "Programa repetido se rechaza" || bad "Programa repetido se rechaza"
+check "La pantalla de cohortes carga" "$(get "PHP/Cohorts.php?program=$PG" | cut -d' ' -f1)" "200"
+post Configuration/Process_Cohort.php "program_id=$PG" action=save cohort_number=1 year=2026 hours=40 > /dev/null
+C1="$(q "SELECT id FROM cohorts WHERE program_id = ? AND cohort_number = 1" "$PG")"
+PFX="$(q "SELECT CONCAT(t.code, '-', o.code) FROM programs p JOIN program_types t ON t.id = p.program_type_id JOIN organizations o ON o.id = p.organization_id WHERE p.id = ?" "$PG")"
+check "Cohorte solo de la UCLA: código sin aliada" "$(q "SELECT CONCAT(code, '|', IFNULL(endorsing_partner_id, '-'), '|', status) FROM cohorts WHERE id = ?" "$C1")" "$PFX-1-2026|-|open"
+post Configuration/Process_Cohort.php "program_id=$PG" action=save cohort_number=2 year=2026 hours=40 "endorsing_partner_id=$ALLY" > /dev/null
+check "Cohorte con aliada: su código va en el de la cohorte" "$(q "SELECT code FROM cohorts WHERE program_id = ? AND cohort_number = 2" "$PG")" "$PFX-2-2026-$(q "SELECT code FROM partners WHERE id = ?" "$ALLY")"
+post Configuration/Process_Cohort.php "program_id=$PG" action=save cohort_number=1 year=2026 hours=40 > /dev/null
+flash_of "PHP/Cohorts.php?program=$PG" | grep -q "Ya existe la cohorte" && ok "Cohorte repetida se rechaza" || bad "Cohorte repetida se rechaza"
+post Configuration/Process_Cohort.php "program_id=$PG" action=save cohort_number=3 year=2026 hours=40 starts_on=2026-05-01 ends_on=2026-04-01 > /dev/null
+check "Fin antes del inicio se rechaza" "$(q "SELECT COUNT(*) FROM cohorts WHERE program_id = ? AND cohort_number = 3" "$PG")" "0"
+post Configuration/Process_Cohort.php "program_id=$PG" action=save "id=$C1" cohort_number=1 year=2026 hours=45 "endorsing_partner_id=$ALLY" status=closed starts_on=2026-01-10 ends_on=2026-03-10 > /dev/null
+check "Editar no cambia el código" "$(q "SELECT CONCAT(code, '|', hours, '|', status, '|', endorsing_partner_id) FROM cohorts WHERE id = ?" "$C1")" "$PFX-1-2026|45|closed|$ALLY"
+post Configuration/Process_Program.php action=delete "id=$PG" > /dev/null
+check "Programa con cohortes abiertas no se da de baja" "$(q "SELECT status FROM programs WHERE id = ?" "$PG")" "active"
+# Emisor de una sola organización
+U3="$(echo "$TAG" | tr 'A-Z' 'a-z')c"
+post Configuration/Process_User.php action=save "User=$U3" User_Name=Tres User_LastName=Prueba "Email=$U3@example.test" "Password=$UPASS" "Password_Confirm=$UPASS" > /dev/null
+UID3="$(q "SELECT Id_User FROM users WHERE User = ?" "$U3")"
+post Configuration/Process_Membership.php "user_id=$UID3" action=add scope=organization "organization_id=$ORG" role=issuer > /dev/null
+login_other "$U3" "$UPASS" > /dev/null
+other_post Configuration/Process_Program.php action=save "organization_id=$ORG2" "program_type_id=$TYPE" "name=Ajeno $TAG" > /dev/null
+check "Un emisor no registra programas en otra organización" "$(q "SELECT COUNT(*) FROM programs WHERE name = ?" "AJENO $TAG")" "0"
+other_post Configuration/Process_Program.php action=save "organization_id=$ORG" "program_type_id=$TYPE" "name=Propio $TAG" > /dev/null
+check "Un emisor registra programas en su organización" "$(q "SELECT COUNT(*) FROM programs WHERE name = ?" "PROPIO $TAG")" "1"
+OTHERPG="$(q "SELECT MIN(id) FROM programs WHERE organization_id <> ? AND status = 'active'" "$ORG")"
+if [ -n "$OTHERPG" ]; then
+    check "Un emisor no ve cohortes de otra organización" "$(other_get "PHP/Cohorts.php?program=$OTHERPG")" "302 $BASE_URL/PHP/Programs.php"
+fi
+post Configuration/Process_Membership.php "user_id=$UID3" action=remove "membership_id=$(q "SELECT id FROM memberships WHERE user_id = ?" "$UID3")" > /dev/null
+post Configuration/Process_Membership.php "user_id=$UID3" action=add scope=organization "organization_id=$ORG" role=viewer > /dev/null
+login_other "$U3" "$UPASS" > /dev/null
+other_post Configuration/Process_Program.php action=save "organization_id=$ORG" "program_type_id=$TYPE" "name=Consulta $TAG" > /dev/null
+check "Quien solo consulta no registra programas" "$(q "SELECT COUNT(*) FROM programs WHERE name = ?" "CONSULTA $TAG")" "0"
+post Configuration/Process_User.php action=save "id=$UID3" "User=$U3" User_Name=Tres User_LastName=Prueba "Email=$U3@example.test" Status=Inactive > /dev/null
+check "Programas y cohortes quedan en la bitácora" "$(q "SELECT COUNT(*) FROM audit_log WHERE (entity = 'programs' AND entity_id = ?) OR (entity = 'cohorts' AND entity_id = ?)" "$PG" "$C1")" "3"
+rm -f "$OTHER_JAR" "$PAGE.other"
 
 echo "Limpieza de catálogos de prueba"
 for pair in "study_types:$ST" "attached_units:$UN" "academy:$AC" "associates:$AS" "responsibles:$RE" "responsible_associates:$RA"; do

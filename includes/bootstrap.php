@@ -203,5 +203,19 @@ function fail(Throwable $error, string $message, string $backTo): never
     redirect($backTo);
 }
 
+/** Fecha AAAA-MM-DD válida o null si viene vacía; agrega un error si no es válida. */
+function valid_date_or_null(string $value, string $label, array &$errors): ?string
+{
+    if ($value === '') {
+        return null;
+    }
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+    if ($date === false || $date->format('Y-m-d') !== $value) {
+        $errors[] = "La fecha «{$label}» no es válida.";
+        return null;
+    }
+    return $value;
+}
+
 require_once __DIR__ . '/audit.php';
 require_once __DIR__ . '/permissions.php';

@@ -69,7 +69,7 @@ Documentación:
 Con el servidor en marcha (crea registros de prueba con prefijo `ZZ`; úsela solo en desarrollo):
 
 ```bash
-./tests/smoke.sh        # recorre las pantallas por HTTP (96 comprobaciones)
+./tests/smoke.sh        # recorre las pantallas por HTTP (112 comprobaciones)
 php tests/db_test.php   # reglas del modelo e importación (67 comprobaciones)
 ```
 

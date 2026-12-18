@@ -31,19 +31,6 @@ function signer_is_current(array $s): bool
     return ($s['valid_from'] === null || $s['valid_from'] <= $today) && ($s['valid_until'] === null || $s['valid_until'] >= $today);
 }
 
-function valid_date_or_null(string $value, string $label, array &$errors): ?string
-{
-    if ($value === '') {
-        return null;
-    }
-    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-    if ($date === false || $date->format('Y-m-d') !== $value) {
-        $errors[] = "La fecha «{$label}» no es válida.";
-        return null;
-    }
-    return $value;
-}
-
 /**
  * Valida el formulario. En la edición no cambian la persona ni el banco.
  * @return array{0: array<string, mixed>, 1: array<string, string>, 2: list<string>} [firmante, persona, errores]
