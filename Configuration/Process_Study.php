@@ -1,69 +1,62 @@
 <?php
-session_start();
-include_once('../Configuration/Connection_DB.php');
+/**
+ * Edita o desactiva un estudio.
+ * La fecha de registro (`Date`) no se modifica al editar.
+ */
 
-if (!isset($_SESSION['Id_User'])) {
-    header("Location:../Login.php?error=error_acceso");
-    exit();
+declare(strict_types=1);
+
+require_once __DIR__ . '/../includes/bootstrap.php';
+require_once __DIR__ . '/../includes/studies.php';
+
+require_login();
+
+$back = 'PHP/Study_Information.php';
+require_post_with_csrf($back);
+
+$id = input('Id_Studies');
+$action = input('action');
+
+if (!ctype_digit($id) || !in_array($action, ['edit', 'delete'], true)) {
+    flash('error', 'Solicitud no válida.');
+    redirect($back);
 }
 
-$Id_User = $_SESSION['Id_User'];
-
-
-function validate($data)
-{
-    $data = trim($data);
-    $data = stripslashes($data);
-    $data = htmlspecialchars($data);
-    return $data;
+if (db_one("SELECT 1 AS ok FROM studies WHERE Id_Studies = ? AND Status = 'Active'", [$id]) === null) {
+    flash('error', 'El estudio no existe o ya fue eliminado.');
+    redirect($back);
 }
 
-$action = $_POST['action_btn'] ?? '';
-
-$Id_Studies = intval($_POST['Id_Studies']);
-$Id_Study_Types = intval($_POST['Id_Study_Types']);
-$Cohort = validate($_POST['Cohort']);
-$Id_Academy = intval($_POST['Id_Academy']);
-$Study_Name = strtoupper(validate($_POST['Study_Name']));;
-$Number_Hours = validate($_POST['Number_Hours']);
-$Id_Units = intval($_POST['Id_Units']);
-$Year = validate($_POST['Year']);
-$Identification_Document = validate($_POST['Identification_Document']);
-$Id_RA = intval($_POST['Id_RA']);
-$Comment_Studies = strtoupper(validate($_POST['Comment_Studies']));;
-
-$Status = 'Inactive';
-$Date = date("Y-m-d");
-
-
-if (empty($action) || empty($Id_Study_Types) || empty($Cohort) || empty($Id_Academy) || empty($Study_Name) || empty($Number_Hours) || empty($Id_Units) || empty($Year) || empty($Identification_Document) || empty($Id_RA) || empty($Comment_Studies)) {
-    header("Location: ../PHP/Study_Information.php?error=Datos_Vacios");
-    exit();
-} else {
-    if ($action === 'action_edit') {
-        //Update data on studies
-        $QueryStudy = "UPDATE studies SET Id_Study_Types = ?, Id_Units = ?, Cohort = ?, Year = ?, Id_Academy = ?, Identification_Document = ?, Study_Name = ?, Id_RA = ?, Number_Hours = ?, Comment_Studies = ?, Date = ? WHERE Id_Studies = ?";
-        $stmtStudy  = $Connection->prepare($QueryStudy);
-        $stmtStudy->bind_param("iiiiiisiissi", $Id_Study_Types, $Id_Units, $Cohort, $Year, $Id_Academy, $Identification_Document, $Study_Name, $Id_RA, $Number_Hours, $Comment_Studies, $Date, $Id_Studies);
-        $stmtStudy->execute();
-
-        header("Location: ../PHP/Study_Information.php?success=Datos_Actualizados");
-
-        if (!$stmtStudy->execute()) {
-            header("Location: ../PHP/Study_Information.php?error=error_Actualizar");
-        }
-    } elseif ($action === 'action_delete') {
-        $QueryStudy = "UPDATE studies SET  Status=? WHERE Id_Studies = ?";
-        $stmtStudy  = $Connection->prepare($QueryStudy);
-        $stmtStudy->bind_param("si", $Status,  $Id_Studies);
-        $stmtStudy->execute();
-
-        header("Location: ../PHP/Study_Information.php?success=Registro_Eliminado");
-
-        if (!$stmtStudyType->execute()) {
-            header("Location: ../PHP/Study_Information.php?error=error_Eliminar_Registro");
-        }
-    } else {
-        echo "Error: Acción no válida";
+if ($action === 'delete') {
+    try {
+        db_run("UPDATE studies SET Status = 'Inactive' WHERE Id_Studies = ?", [$id]);
+    } catch (Throwable $error) {
+        fail($error, 'No se pudo eliminar el estudio.', $back);
     }
+    flash('success', 'Estudio eliminado.');
+    redirect($back);
 }
+
+[$v, $errors] = study_input();
+if ($errors) {
+    flash('error', implode(' ', $errors));
+    redirect($back);
+}
+
+try {
+    db_run(
+        "UPDATE studies SET Id_Study_Types = ?, Id_Units = ?, Cohort = ?, Year = ?, Id_Academy = ?,
+                            Identification_Document = ?, Study_Name = ?, Id_RA = ?, Number_Hours = ?, Comment_Studies = ?
+         WHERE Id_Studies = ?",
+        [
+            $v['Id_Study_Types'], $v['Id_Units'], $v['Cohort'], $v['Year'], $v['Id_Academy'],
+            $v['Identification_Document'], $v['Study_Name'], $v['Id_RA'], $v['Number_Hours'], $v['Comment_Studies'],
+            $id,
+        ]
+    );
+} catch (Throwable $error) {
+    fail($error, 'No se pudieron guardar los cambios del estudio.', $back);
+}
+
+flash('success', 'Cambios guardados: ' . $v['Study_Name'] . '.');
+redirect($back);

@@ -1,58 +1,69 @@
 <?php
-session_start();
-include_once('Connection_DB.php');
+/**
+ * Inicio de sesión.
+ * Las contraseñas se verifican con password_verify. Si el usuario aún tiene
+ * una contraseña MD5 antigua y es correcta, se reemplaza por un hash seguro.
+ */
 
-if (isset($_POST['User']) && isset($_POST['Password'])) {
-    function validate($data)
-    {
-        $data = trim($data);
-        $data = htmlspecialchars($data);
-        return $data;
-    }
+declare(strict_types=1);
 
-    $User = validate($_POST['User']);
-    $Password = validate($_POST['Password']);
+require_once __DIR__ . '/../includes/bootstrap.php';
 
-    if (empty($User)) {
-        header("Location: ../Login.php?error=campo_vacio");
-        exit();
-    } elseif (empty($Password)) {
-        header("Location: ../Login.php?error=campo_vacio");
-        exit();
-    } else {
-        $Password = md5($Password);
+require_post_with_csrf('Login.php');
 
-        $Consult = "SELECT Id_User, User, User_Name, User_LastName, Email, Password, Level, Status 
-                    FROM users
-                    WHERE User = ? AND Status = 'Active'";
+$user = input('User');
+$password = $_POST['Password'] ?? '';
+$password = is_string($password) ? $password : '';
 
-        $Stmt = $Connection->prepare($Consult);
-        $Stmt->bind_param("s", $User);
-        $Stmt->execute();
-        $Result = $Stmt->get_result();
+if ($user === '' || $password === '') {
+    flash('error', 'Complete usuario y contraseña.');
+    redirect('Login.php');
+}
 
-        if ($Result && $Result->num_rows > 0) {
-            $Row = $Result->fetch_assoc();
+// Pausa mínima contra intentos automatizados.
+usleep(250000);
 
-            if ($Row['Password'] === $Password) {
-                $_SESSION['Id_User'] = $Row['Id_User'];
-                $_SESSION['User_Name'] = $Row['User_Name'];
-                $_SESSION['User_LastName'] = $Row['User_LastName'];
-                $_SESSION['Email'] = $Row['Email'];
-                $_SESSION['Level'] = $Row['Level'];
-                $_SESSION['Status'] = $Row['Status'];
-                header("Location: ../PHP/Dashboard.php?success=Inicie_Sesion");
-                exit();
-            } else {
-                header("Location: ../Login.php?error=contrasena_incorrecta");
-                exit();
-            }
+try {
+    $row = db_one(
+        "SELECT Id_User, User_Name, User_LastName, Email, Password, Level
+         FROM users WHERE User = ? AND Status = 'Active'",
+        [$user]
+    );
+
+    $valid = false;
+    $needsUpgrade = false;
+    if ($row !== null) {
+        $stored = (string) $row['Password'];
+        if (preg_match('/^[a-f0-9]{32}$/', $stored)) {
+            // Contraseña heredada en MD5.
+            $valid = hash_equals($stored, md5($password));
+            $needsUpgrade = $valid;
         } else {
-            header("Location: ../Login.php?error=usuario_no_existe");
-            exit();
+            $valid = password_verify($password, $stored);
+            $needsUpgrade = $valid && password_needs_rehash($stored, PASSWORD_DEFAULT);
         }
     }
-} else {
-    header("Location: ../Login.php");
-    exit();
+
+    if (!$valid) {
+        // Mismo mensaje si el usuario no existe o la contraseña falla: no revela qué usuarios existen.
+        flash('error', 'Usuario o contraseña incorrectos.');
+        redirect('Login.php');
+    }
+
+    if ($needsUpgrade) {
+        db_run('UPDATE users SET Password = ? WHERE Id_User = ?', [password_hash($password, PASSWORD_DEFAULT), $row['Id_User']]);
+    }
+} catch (Throwable $error) {
+    fail($error, 'No se pudo iniciar sesión. Intente de nuevo.', 'Login.php');
 }
+
+session_regenerate_id(true);
+unset($_SESSION['csrf_token']);
+$_SESSION['Id_User'] = (int) $row['Id_User'];
+$_SESSION['User_Name'] = $row['User_Name'];
+$_SESSION['User_LastName'] = $row['User_LastName'];
+$_SESSION['Email'] = $row['Email'];
+$_SESSION['Level'] = $row['Level'];
+
+flash('success', 'Bienvenido, ' . trim($row['User_Name'] . ' ' . $row['User_LastName']) . '.');
+redirect('PHP/Dashboard.php');

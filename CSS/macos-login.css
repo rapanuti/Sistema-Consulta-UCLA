@@ -1,0 +1,154 @@
+/* Inicio de sesión con aspecto de pantalla de acceso de macOS. */
+
+:root {
+  --mac-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --mac-accent: #0a64d8;
+}
+
+* {
+  font-family: var(--mac-font) !important;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+}
+
+/* Fondo desenfocado, como el escritorio detrás de la pantalla de acceso */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -40px;
+  background: url(/Images/Background-UCLA.png) center / cover no-repeat;
+  filter: blur(28px) saturate(140%) brightness(0.85);
+  z-index: -1;
+}
+
+header {
+  justify-content: center;
+  padding: 0 !important;
+  top: 7vh !important;
+}
+
+.logo {
+  width: 84px !important;
+  margin: 0 !important;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.35));
+}
+
+.wrapper {
+  width: 360px !important;
+  height: auto !important;
+  margin-top: 8vh;
+  background: rgba(255, 255, 255, 0.62) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.6) !important;
+  border-radius: 18px !important;
+  backdrop-filter: saturate(180%) blur(30px);
+  -webkit-backdrop-filter: saturate(180%) blur(30px);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 30px 80px rgba(0, 0, 0, 0.35) !important;
+}
+
+.wrapper .form-box {
+  padding: 32px 28px 28px !important;
+}
+
+.form-box h1 {
+  font-size: 1.25rem !important;
+  font-weight: 600 !important;
+  color: #1d1d1f !important;
+  letter-spacing: -0.01em;
+  margin-bottom: 1.4rem;
+}
+
+.input-box {
+  height: 40px !important;
+  margin: 0 0 12px !important;
+  border: 0.5px solid rgba(0, 0, 0, 0.14) !important;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.85);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.input-box:focus-within {
+  border-color: var(--mac-accent) !important;
+  box-shadow: 0 0 0 3.5px rgba(10, 100, 216, 0.3);
+}
+
+.input-box input {
+  color: #1d1d1f !important;
+  font-weight: 400 !important;
+  font-size: 0.9375rem !important;
+  padding: 0 38px 0 12px !important;
+}
+
+/* La etiqueta flotante pasa a ser marcador de posición */
+.input-box label {
+  left: 12px !important;
+  color: #8e8e93 !important;
+  font-size: 0.9375rem !important;
+  transition: opacity 0.12s ease !important;
+}
+
+.input-box input:focus ~ label,
+.input-box input:valid ~ label {
+  top: 50% !important;
+}
+
+.input-box input:not(:placeholder-shown) ~ label {
+  opacity: 0;
+}
+
+.input-box .icon {
+  width: 16px !important;
+  right: 12px !important;
+  top: 50%;
+  transform: translateY(-50%);
+  line-height: normal !important;
+  opacity: 0.45;
+}
+
+.forgot-password {
+  font-size: 0.8125rem;
+  color: #1d1d1f !important;
+  opacity: 0.7;
+  margin-top: 14px !important;
+}
+
+.btn-login {
+  height: 38px !important;
+  border-radius: 9px !important;
+  background: var(--mac-accent) !important;
+  font-weight: 600 !important;
+  font-size: 0.9375rem !important;
+  margin-top: 6px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), inset 0 0.5px 0 rgba(255, 255, 255, 0.3);
+  transition: filter 0.12s ease;
+}
+
+.btn-login:hover {
+  filter: brightness(1.08);
+}
+
+.btn-login:active {
+  filter: brightness(0.94);
+}
+
+#toast-container > div {
+  border-radius: 14px !important;
+  background-color: rgba(250, 250, 252, 0.9) !important;
+  color: #1d1d1f !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2) !important;
+  opacity: 1 !important;
+}
+
+#toast-container .toast-message {
+  color: #6e6e73;
+}
+
+#toast-container .toast-close-button {
+  color: #8e8e93;
+  text-shadow: none;
+}

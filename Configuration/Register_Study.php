@@ -1,45 +1,35 @@
 <?php
-session_start();
-include_once('../Configuration/Connection_DB.php');
+/** Registra un estudio. */
 
-if (!isset($_SESSION['Id_User'])) {
-    header("Location:../Login.php?error=error_acceso");
-    exit();
+declare(strict_types=1);
+
+require_once __DIR__ . '/../includes/bootstrap.php';
+require_once __DIR__ . '/../includes/studies.php';
+
+require_login();
+require_post_with_csrf('PHP/Register_Study.php');
+
+[$v, $errors] = study_input();
+if ($errors) {
+    $_SESSION['old_input'] = $v;
+    flash('error', implode(' ', $errors));
+    redirect('PHP/Register_Study.php');
 }
 
-$Id_User = $_SESSION['Id_User'];
-$Status = "Active";
-
-// Function to validate and sanitize input data
-function validate($data)
-{
-    $data = trim($data);
-    $data = stripslashes($data);
-    $data = htmlspecialchars($data);
-    return $data;
+try {
+    db_run(
+        "INSERT INTO studies (Id_Study_Types, Id_Units, Cohort, Year, Id_Academy, Identification_Document,
+                              Study_Name, Id_RA, Number_Hours, Comment_Studies, Date, Status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), 'Active')",
+        [
+            $v['Id_Study_Types'], $v['Id_Units'], $v['Cohort'], $v['Year'], $v['Id_Academy'],
+            $v['Identification_Document'], $v['Study_Name'], $v['Id_RA'], $v['Number_Hours'], $v['Comment_Studies'],
+        ]
+    );
+} catch (Throwable $error) {
+    $_SESSION['old_input'] = $v;
+    fail($error, 'No se pudo registrar el estudio.', 'PHP/Register_Study.php');
 }
 
-$Id_Study_Types = intval($_POST['Id_Study_Types']);
-$Id_Units = intval($_POST['Id_Units']);
-$Cohort = strtoupper(validate($_POST['Cohort']));
-$Year = strtoupper(validate($_POST['Year']));
-$Id_Academy = intval($_POST['Id_Academy']);
-$Identification_Document = strtoupper(validate($_POST['Identification_Document']));
-$Study_Name = strtoupper(validate($_POST['Study_Name']));
-$Id_RA = intval(validate($_POST['Id_RA']));
-$Number_Hours = strtoupper(validate($_POST['Number_Hours']));
-$Comment_Studies = strtoupper(validate($_POST['Comment_Studies']));
-
-$Status = 'Active';
-
-
-if (empty($Id_Study_Types) || empty($Id_Units) || empty($Cohort) || empty($Year) || empty($Id_Academy) || empty($Identification_Document) || empty($Study_Name) || empty($Id_RA) || empty($Number_Hours) || empty($Comment_Studies)) {
-    header("Location: ../PHP/Register_Study.php?error=Datos_Vacios");
-    exit();
-} else {
-
-    // Prepare and execute INSERT query for studies
-    $StudieRegistration = $Connection->prepare("INSERT INTO studies (Id_Study_Types, Id_Units, Cohort, Year, Id_Academy, Identification_Document, Study_Name, Id_RA, Number_Hours, Comment_Studies, Date, Status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)");
-    $StudieRegistration->bind_param("iiiiiisiiss", $Id_Study_Types, $Id_Units, $Cohort, $Year, $Id_Academy, $Identification_Document, $Study_Name, $Id_RA, $Number_Hours, $Comment_Studies, $Status);
-    $StudieRegistration->execute();
-}
+flash('success', 'Estudio registrado: ' . $v['Study_Name'] . '.');
+redirect('PHP/Study_Information.php');
