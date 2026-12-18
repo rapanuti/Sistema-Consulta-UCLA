@@ -1,0 +1,11 @@
+/* Pantalla de logos */
+.logo-table td.logo-cell { width: 140px; }
+.logo-table td.logo-cell img {
+    max-width: 120px;
+    max-height: 56px;
+    object-fit: contain;
+    display: block;
+    /* Cuadrícula para que se note si el fondo es transparente */
+    background: repeating-conic-gradient(#f2f2f2 0 25%, #fff 0 50%) 0 0 / 12px 12px;
+    border-radius: 4px;
+}

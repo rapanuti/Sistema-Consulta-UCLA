@@ -331,15 +331,18 @@ function cohort_signer_slots(int $cohortId): array
     return $out;
 }
 
-/** Logos disponibles para la vista previa, como URL. */
+/** Logos disponibles para la vista previa, como URL. La huella del archivo evita ver uno viejo guardado en caché. */
 function logo_urls(?array $cohort, ?int $organizationId): array
 {
-    $institution = db_one('SELECT logo_path FROM institutions ORDER BY id LIMIT 1');
+    $institution = db_one('SELECT id, logo_path FROM institutions ORDER BY id LIMIT 1');
     $org = $organizationId ? db_one('SELECT id, logo_path FROM organizations WHERE id = ?', [$organizationId]) : null;
     $partner = !empty($cohort['endorsing_partner_id']) ? db_one('SELECT id, logo_path FROM partners WHERE id = ?', [$cohort['endorsing_partner_id']]) : null;
+    $link = fn (string $kind, ?array $row): ?string => !empty($row['logo_path'])
+        ? url('PHP/File.php?' . $kind . '=' . $row['id'] . '&v=' . substr(md5($row['logo_path']), 0, 8))
+        : null;
     return [
-        'institution' => !empty($institution['logo_path']) ? url('PHP/File.php?institution=1') : url('Images/logo_UCLA.png'),
-        'organization' => !empty($org['logo_path']) ? url('PHP/File.php?organization=' . $org['id']) : null,
-        'partner' => !empty($partner['logo_path']) ? url('PHP/File.php?partner=' . $partner['id']) : null,
+        'institution' => $link('institution', $institution) ?? url('Images/logo_UCLA.png'),
+        'organization' => $link('organization', $org),
+        'partner' => $link('partner', $partner),
     ];
 }

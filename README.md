@@ -26,6 +26,7 @@ Dompdf (PDF del diploma) y chillerlan/php-qrcode (código QR).
 | 2.4 Emisión | Libros de registro, preparación, aval en el portal de la aliada, emisión en lote con libro/folio/renglón, PDF con QR y huella, anulación y reemisión | ✅ Lista |
 | 2.5 Parte pública | Verificación por QR, enlace o código; PDF, LinkedIn y copiar enlace; búsqueda por cédula completa | ✅ Lista |
 | 2.6 Pantallas de error | 404, 403, 500 con código de referencia, sesión vencida por inactividad, modo mantenimiento | ✅ Lista |
+| Logos | Carga de los logos de la UCLA, sus organizaciones y las aliadas (`PHP/Logos.php`), usados en el diseñador, la vista previa y el PDF | ✅ Listo |
 
 Documentación:
 
@@ -89,7 +90,7 @@ actividad (120 por defecto).
 Con el servidor en marcha (crea registros de prueba con prefijo `ZZ`; úsela solo en desarrollo):
 
 ```bash
-./tests/smoke.sh        # recorre las pantallas por HTTP (226 comprobaciones)
+./tests/smoke.sh        # recorre las pantallas por HTTP (240 comprobaciones)
 php tests/db_test.php   # reglas del modelo e importación (73 comprobaciones)
 ```
 
@@ -104,7 +105,7 @@ php tests/db_test.php   # reglas del modelo e importación (73 comprobaciones)
 | `Configuration/` | Procesadores de formularios (solo POST con token CSRF) |
 | `database/` | Migraciones numeradas, su ejecutor e importador desde las tablas heredadas |
 | `JS/app.js`, `CSS/` | Comportamiento y estilos (tema `macos.css`) |
-| `storage/` | Firmas, fondos y **PDF de los diplomas emitidos** (`storage/certificates/`). No se publica ni va a git: respáldela junto con la base; un PDF perdido no se puede reemplazar por otro distinto |
+| `storage/` | Firmas, fondos, logos y **PDF de los diplomas emitidos** (`storage/certificates/`). No se publica ni va a git: respáldela junto con la base; un PDF perdido no se puede reemplazar por otro distinto |
 | `vendor/` | Dependencias de Composer (`composer install`); no va a git |
 | `tests/` | Prueba de humo de punta a punta y pruebas de base de datos |
 | `docs/` | Diagnóstico, modelo de datos y plan |

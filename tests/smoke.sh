@@ -45,7 +45,7 @@ login_token() { get "Login.php" > /dev/null; grep -o 'name="csrf_token" value="[
 flash_of() { get "$1" > /dev/null; grep -o 'App.showFlashes([^)]*)' "$PAGE"; }
 
 echo "Acceso sin sesión"
-for p in PHP/Dashboard.php PHP/Academic_Data.php PHP/Academic_Consultation.php PHP/Register_Study.php PHP/Study_Information.php PHP/Partners.php PHP/Users.php PHP/Signers.php PHP/Programs.php PHP/Templates.php PHP/Template_Designer.php?new=1 PHP/Registry_Books.php PHP/Partner_Endorsements.php; do
+for p in PHP/Dashboard.php PHP/Academic_Data.php PHP/Academic_Consultation.php PHP/Register_Study.php PHP/Study_Information.php PHP/Partners.php PHP/Users.php PHP/Signers.php PHP/Programs.php PHP/Templates.php PHP/Template_Designer.php?new=1 PHP/Registry_Books.php PHP/Partner_Endorsements.php PHP/Logos.php; do
     check "$p redirige al inicio de sesión" "$(get "$p")" "302 $BASE_URL/Login.php"
 done
 before=$(q "SELECT COUNT(*) FROM studies")
@@ -306,6 +306,8 @@ post Configuration/Process_Membership.php "user_id=$UID3" action=add scope=organ
 login_other "$U3" "$UPASS" > /dev/null
 other_post Configuration/Process_Program.php action=save "organization_id=$ORG" "program_type_id=$TYPE" "code=C$TAG" "name=Consulta $TAG" > /dev/null
 check "Quien solo consulta no registra programas" "$(q "SELECT COUNT(*) FROM programs WHERE name = ?" "CONSULTA $TAG")" "0"
+other_post Configuration/Process_Logo.php kind=organization "id=$ORG" action=remove > /dev/null
+check "Un usuario de consulta no cambia el logo de su organización" "$(q "SELECT COUNT(*) FROM audit_log WHERE entity = 'organizations' AND entity_id = ? AND action IN ('update_logo','remove_logo') AND user_id = ?" "$ORG" "$UID3")" "0"
 post Configuration/Process_User.php action=save "id=$UID3" "User=$U3" User_Name=Tres User_LastName=Prueba "Email=$U3@example.test" Status=Inactive > /dev/null
 check "Programas y cohortes quedan en la bitácora" "$(q "SELECT COUNT(*) FROM audit_log WHERE (entity = 'programs' AND entity_id = ?) OR (entity = 'cohorts' AND entity_id = ?)" "$PG" "$C1")" "3"
 rm -f "$OTHER_JAR" "$PAGE.other"
@@ -536,6 +538,33 @@ check "La búsqueda no deja la cédula en la dirección" "$(grep -c 'method="POS
 rm -f "$PJAR" "$PAGE.pub"
 post Configuration/Process_User.php action=save "id=$UID4" "User=$U4" User_Name=Cuatro User_LastName=Prueba "Email=$U4@example.test" Status=Inactive > /dev/null
 post_file Configuration/Process_Signer.php action=delete "id=$SE" > /dev/null
+echo "Logos"
+php -r '$i=imagecreatetruecolor(200,200);imagesavealpha($i,true);imagefill($i,0,0,imagecolorallocatealpha($i,0,0,0,127));imagefilledellipse($i,100,100,160,160,imagecolorallocate($i,200,30,30));imagepng($i,$argv[1]);' "$EMD/logo.png"
+printf 'esto no es una imagen' > "$EMD/falso.png"
+post_file Configuration/Process_Logo.php kind=partner "id=$P2" action=upload "logo=@$EMD/falso.png;type=image/png" > /dev/null
+check "Un archivo que no es imagen se rechaza" "$(q "SELECT IFNULL(logo_path, 'sin logo') FROM partners WHERE id = ?" "$P2")" "sin logo"
+post_file Configuration/Process_Logo.php kind=partner "id=$P2" action=upload "logo=@$EMD/logo.png;type=image/png" > /dev/null
+LOGO1="$(q "SELECT logo_path FROM partners WHERE id = ?" "$P2")"
+check "Logo de la aliada guardado" "$([ -f "storage/$LOGO1" ] && echo si)" "si"
+check "El logo se sirve como imagen" "$(curl -s -b "$JAR" -o /dev/null -w '%{http_code} %{content_type}' "$BASE_URL/PHP/File.php?partner=$P2")" "200 image/png"
+check "El logo no se sirve sin sesión" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/PHP/File.php?partner=$P2")" "403"
+get PHP/Logos.php > /dev/null
+grep -q "File.php?partner=$P2&amp;v=" "$PAGE" && ok "La pantalla muestra el logo nuevo" || bad "La pantalla muestra el logo nuevo"
+check "El diploma ya emitido no cambia" "$(q "SELECT IFNULL(JSON_VALUE(snapshot, '$.logos.partner'), 'sin logo') FROM certificates WHERE id = ?" "$CE2")" "sin logo"
+check "Una aliada no cambia logos" "$(other_post_to Configuration/Process_Logo.php kind=partner "id=$P2" action=remove > /dev/null; q "SELECT logo_path FROM partners WHERE id = ?" "$P2")" "$LOGO1"
+post_file Configuration/Process_Logo.php kind=partner "id=$P2" action=upload "logo=@$EMD/firma.png;type=image/png" > /dev/null
+LOGO2="$(q "SELECT logo_path FROM partners WHERE id = ?" "$P2")"
+[ "$LOGO2" != "$LOGO1" ] && [ -f "storage/$LOGO1" ] && ok "Cambiar el logo conserva el archivo anterior" || bad "Cambiar el logo conserva el archivo anterior"
+post_file Configuration/Process_Logo.php kind=partner "id=$P2" action=remove > /dev/null
+check "Quitar el logo" "$(q "SELECT IFNULL(logo_path, 'sin logo') FROM partners WHERE id = ?" "$P2")" "sin logo"
+check "Los cambios de logo quedan en la bitácora" "$(q "SELECT GROUP_CONCAT(action ORDER BY id) FROM audit_log WHERE entity = 'partners' AND entity_id = ? AND action LIKE '%logo'" "$P2")" "update_logo,update_logo,remove_logo"
+if [ "$(q "SELECT IFNULL(logo_path, '') FROM organizations WHERE id = ?" "$ORG")" = "" ]; then
+    post_file Configuration/Process_Logo.php kind=organization "id=$ORG" action=upload "logo=@$EMD/logo.png;type=image/png" > /dev/null
+    get "PHP/Template_Designer.php?cohort=$C3" > /dev/null
+    grep -q "File.php?organization=$ORG" "$PAGE" && ok "El diseñador usa el logo de la organización" || bad "El diseñador usa el logo de la organización"
+    post_file Configuration/Process_Logo.php kind=organization "id=$ORG" action=remove > /dev/null
+    check "Logo de la organización quitado (queda como estaba)" "$(q "SELECT IFNULL(logo_path, 'sin logo') FROM organizations WHERE id = ?" "$ORG")" "sin logo"
+fi
 rm -rf "$EMD" "$PAGE.other"
 
 echo "Limpieza de catálogos de prueba"
