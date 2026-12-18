@@ -11,6 +11,7 @@ const PARTNER_MENU = [
     'ALIADA' => [
         ['key' => 'endorsements', 'label' => 'Diplomas por avalar', 'icon' => 'bx-check-shield', 'href' => 'PHP/Partner_Endorsements.php'],
         ['key' => 'partner_certificates', 'label' => 'Diplomas emitidos', 'icon' => 'bx-certification', 'href' => 'PHP/Partner_Certificates.php'],
+        ['key' => 'help', 'label' => 'Ayuda', 'icon' => 'bx-help-circle', 'href' => 'PHP/Help.php'],
     ],
 ];
 

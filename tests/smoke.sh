@@ -356,6 +356,7 @@ CSVD="$(mktemp -d)"
 N1="8$(date +%s | tail -c 7)"; N2="$((N1 + 1))"; N3="$((N1 + 2))"
 check "La pantalla de participantes carga" "$(get "PHP/Enrollments.php?cohort=$C2" | cut -d' ' -f1)" "200"
 check "Participantes enlaza su recorrido de ayuda" "$(grep -c 'PHP/Help.php?t=participantes' "$PAGE")" "1"
+check "Estudiantes enlaza su recorrido de ayuda" "$(get PHP/Students.php > /dev/null; grep -c 'PHP/Help.php?t=estudiantes' "$PAGE")" "1"
 check "La plantilla CSV se descarga" "$(curl -s -b "$JAR" -o /dev/null -w '%{http_code} %{content_type}' "$BASE_URL/PHP/Enrollment_Template.php")" "200 text/csv; charset=UTF-8"
 post Configuration/Process_Enrollment.php "cohort_id=$C2" action=add document_type=V "document_number=$N1" "first_name=Ana María" "last_name=Pérez" "email=Ana.$TAG@Example.test" participation=participant outcome=pending > /dev/null
 check "Participante agregado (persona nueva)" "$(q "SELECT CONCAT(p.first_name, '|', p.last_name, '|', p.email, '|', e.outcome) FROM enrollments e JOIN persons p ON p.id = e.person_id WHERE e.cohort_id = ? AND p.document_number = ?" "$C2" "$N1")" "ANA MARÍA|PÉREZ|ana.$(echo "$TAG" | tr 'A-Z' 'a-z')@example.test|pending"
@@ -480,10 +481,13 @@ SE="$(q "SELECT id FROM signers WHERE position_title = ?" "RECTOR E$TAG")"
 check "La pantalla de emisión carga" "$(get "PHP/Issuance.php?cohort=$C3" | cut -d' ' -f1)" "200"
 check "La emisión enlaza su recorrido de ayuda" "$(grep -c 'PHP/Help.php?t=emitir' "$PAGE")" "1"
 grep -q "no tiene diseño" "$PAGE" && ok "Sin diseño se avisa qué falta" || bad "Sin diseño se avisa qué falta"
-check "La Ayuda lista los recorridos" "$(get PHP/Help.php | cut -d' ' -f1)|$(grep -c 'class="card help-card"' "$PAGE")" "200|3"
+check "La Ayuda lista los recorridos" "$(get PHP/Help.php | cut -d' ' -f1)|$(grep -c 'class="card help-card"' "$PAGE")" "200|6"
 check "El recorrido de emisión carga con sus pasos" "$(get "PHP/Help.php?t=emitir" | cut -d' ' -f1)|$(grep -c 'data-tour-goto=' "$PAGE")" "200|15"
 check "El recorrido de diseño carga con sus pasos" "$(get "PHP/Help.php?t=disenar" | cut -d' ' -f1)|$(grep -c 'data-tour-goto=' "$PAGE")" "200|13"
 check "El recorrido de participantes carga con sus pasos" "$(get "PHP/Help.php?t=participantes" | cut -d' ' -f1)|$(grep -c 'data-tour-goto=' "$PAGE")" "200|16"
+for t in avalar:12 estudiantes:13 verificar:11; do
+    check "El recorrido «${t%%:*}» carga con sus pasos" "$(get "PHP/Help.php?t=${t%%:*}" | cut -d' ' -f1)|$(grep -c 'data-tour-goto=' "$PAGE")" "200|${t##*:}"
+done
 check "Recorrido inexistente vuelve a la Ayuda" "$(get "PHP/Help.php?t=../x")" "302 $BASE_URL/PHP/Help.php"
 post Configuration/Process_Template.php action=save "cohort_id=$C3" template_id= "base_id=$T2" page_size=letter orientation=landscape "layout=$UNA_FIRMA" "signers[1]=$SE" > /dev/null
 BLOQUEO="$(php -r 'foreach (["bootstrap", "programs", "enrollments", "signers", "issuance"] as $f) { require "includes/$f.php"; }
@@ -532,6 +536,11 @@ other_post_to Configuration/Process_Endorsement.php action=approve "drafts[]=$D1
 check "Avalados quedan listos para emitir" "$(q "SELECT GROUP_CONCAT(d.status ORDER BY d.id) FROM certificate_drafts d JOIN enrollments e ON e.id = d.enrollment_id WHERE e.cohort_id = ?" "$C3")" "ready,ready,rejected"
 check "El avalador no entra al panel de emisión" "$(other_get "PHP/Issuance.php?cohort=$C3")" "302 $BASE_URL/PHP/Partner_Endorsements.php"
 check "El avalador no entra a Ajustes" "$(other_get PHP/Settings.php)" "302 $BASE_URL/PHP/Partner_Endorsements.php"
+check "El recorrido de verificación es público" "$(curl -s -o "$PAGE" -w '%{http_code}' "$BASE_URL/Verify_Guide.php")|$(grep -c 'data-tour-goto=' "$PAGE")" "200|11"
+check "Verificar y Buscar enlazan el recorrido público" "$(curl -s "$BASE_URL/Verify.php" | grep -c 'Verify_Guide.php')|$(curl -s "$BASE_URL/Search.php" | grep -c 'Verify_Guide.php')" "1|1"
+check "El avalador ve solo sus recorridos de ayuda" "$(curl -s -b "$OTHER_JAR" "$BASE_URL/PHP/Help.php" | grep -c 'class="card help-card"')" "2"
+check "El avalador no abre los recorridos del personal" "$(other_get "PHP/Help.php?t=emitir")" "302 $BASE_URL/PHP/Help.php"
+check "El portal de la aliada enlaza su recorrido" "$(curl -s -b "$OTHER_JAR" "$BASE_URL/PHP/Partner_Endorsements.php" | grep -c 'PHP/Help.php?t=avalar')" "1"
 # Emisión
 post Configuration/Process_Issuance.php "cohort_id=$C3" action=issue_all > /dev/null
 check "Libro lleno: no se emite ninguno" "$(q "SELECT COUNT(*) FROM certificates c JOIN enrollments e ON e.id = c.enrollment_id WHERE e.cohort_id = ?" "$C3")" "0"

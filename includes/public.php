@@ -91,8 +91,11 @@ function linkedin_add_url(array $certificate, array $snapshot): string
     return 'https://www.linkedin.com/profile/add?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
 }
 
-/** @param array{description?: string} $share vista previa al compartir el enlace (WhatsApp, LinkedIn…) */
-function public_page_start(string $title, string $active = '', array $share = []): void
+/**
+ * @param array{description?: string} $share vista previa al compartir el enlace (WhatsApp, LinkedIn…)
+ * @param list<string> $css hojas de estilo propias de la página
+ */
+function public_page_start(string $title, string $active = '', array $share = [], array $css = []): void
 {
     header('X-Robots-Tag: noindex, nofollow');
     header('Referrer-Policy: no-referrer');
@@ -116,6 +119,9 @@ function public_page_start(string $title, string $active = '', array $share = []
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/boxicons@2.1.4/css/boxicons.min.css">
     <link rel="stylesheet" href="<?= e(url('CSS/diploma.css')) ?>">
     <link rel="stylesheet" href="<?= e(url('CSS/public.css')) ?>">
+<?php foreach ($css as $file): ?>
+    <link rel="stylesheet" href="<?= e(url($file)) ?>">
+<?php endforeach; ?>
 </head>
 <body class="public">
     <header class="public-header">
@@ -135,7 +141,8 @@ function public_page_start(string $title, string $active = '', array $share = []
 <?php
 }
 
-function public_page_end(): void
+/** @param list<string> $js scripts propios de la página */
+function public_page_end(array $js = []): void
 {
     ?>
     </main>
@@ -143,6 +150,9 @@ function public_page_end(): void
         Los diplomas de la UCLA se verifican aquí con el código impreso o el QR. Ante cualquier duda, escriba a la organización que lo emitió.
     </footer>
     <script src="<?= e(url('JS/public.js')) ?>"></script>
+<?php foreach ($js as $file): ?>
+    <script src="<?= e(url($file)) ?>"></script>
+<?php endforeach; ?>
 </body>
 </html>
 <?php

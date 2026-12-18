@@ -42,7 +42,7 @@ if ($certificate === null):
     public_page_start('Verificar diploma', 'verify'); ?>
         <div class="public-card mx-auto" style="max-width: 560px">
             <h1 class="h4 mb-1">Verificar un diploma</h1>
-            <p class="text-muted">Escriba el código de verificación impreso en el diploma o escanee su código QR.</p>
+            <p class="text-muted">Escriba el código de verificación impreso en el diploma o escanee su código QR. <a href="<?= e(url('Verify_Guide.php')) ?>" class="text-nowrap"><i class="bx bx-play-circle"></i> Vea cómo se hace</a></p>
 <?php if ($limited): ?>
             <div class="alert alert-warning">Hizo demasiadas consultas seguidas. Espere unos minutos y vuelva a intentarlo.</div>
 <?php elseif ($searched): ?>

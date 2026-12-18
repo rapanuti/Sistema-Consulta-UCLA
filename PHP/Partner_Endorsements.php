@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/enrollments.php';
+require_once __DIR__ . '/../includes/help.php';
 require_once __DIR__ . '/../includes/layout.php';
 
 $roles = require_partner_user();
@@ -33,7 +34,10 @@ foreach ($rows as $r) {
 page_start('Diplomas por avalar', 'endorsements');
 ?>
             <div class="container">
-                <h2 class="mb-1">Diplomas por avalar</h2>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h2 class="mb-0 me-auto">Diplomas por avalar</h2>
+                    <?= help_button('avalar') ?>
+                </div>
                 <p class="text-muted mb-4">
                     Revise cada diploma (<i class="bx bx-show"></i>) y avale los que estén correctos. Si un dato está mal, recházelo indicando el motivo:
                     la UCLA lo corrige y se lo vuelve a enviar. Un diploma solo se emite con su aval.

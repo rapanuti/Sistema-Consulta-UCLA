@@ -379,6 +379,105 @@
   background: #ffe3e3;
 }
 
+/* Casillas de selección. */
+.tour-check {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  border-radius: 4px;
+  background: #fff;
+  vertical-align: middle;
+}
+.tour-check.is-checked {
+  background: #0a64d8 url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e") center / 100% no-repeat;
+  border-color: #0a64d8;
+}
+
+/* Parte pública. */
+.tour-public {
+  height: 640px;
+  background: #f5f5f7;
+}
+.tour-public-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 1.2rem;
+  background: #fff;
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.1);
+  font-size: 0.85rem;
+}
+.tour-public-header .tour-logo {
+  height: 34px;
+  width: auto;
+}
+.tour-public-main {
+  padding: 1.4rem 1.6rem;
+}
+.tour-public-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 1.2rem 1.4rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.tour-status {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.6rem 0.9rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+.tour-status > i {
+  font-size: 1.8rem;
+}
+.tour-status.is-valid {
+  background: #e6f4ea;
+  color: #1e6b34;
+}
+.tour-status.is-revoked {
+  background: #fde8e8;
+  color: #a12020;
+}
+.tour-diploma-sm {
+  width: 100%;
+  font-size: 0.85rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+.tour-diploma.is-revoked {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.tour-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.6rem;
+  margin: 0;
+}
+.tour-facts dt {
+  font-weight: 400;
+  color: #6e6e73;
+}
+.tour-facts dd {
+  margin: 0;
+}
+.tour-list {
+  border: 0.5px solid rgba(0, 0, 0, 0.12);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.tour-list-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.85rem;
+}
+.tour-list-item + .tour-list-item {
+  border-top: 0.5px solid rgba(0, 0, 0, 0.1);
+}
+
 /* Cursor y resaltado. */
 .tour-cursor {
   position: absolute;

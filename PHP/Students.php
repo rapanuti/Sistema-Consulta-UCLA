@@ -6,6 +6,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/students.php';
 require_once __DIR__ . '/../includes/issuance.php';
+require_once __DIR__ . '/../includes/help.php';
 require_once __DIR__ . '/../includes/layout.php';
 
 require_login();
@@ -29,7 +30,10 @@ $rows = array_slice($rows, 0, STUDENTS_LIMIT);
 page_start('Estudiantes', 'students');
 ?>
             <div class="container">
-                <h2 class="mb-1">Estudiantes</h2>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h2 class="mb-0 me-auto">Estudiantes</h2>
+                    <?= help_button('estudiantes') ?>
+                </div>
                 <p class="text-muted">Cada persona aparece una sola vez, con todas sus inscripciones y diplomas<?= is_institution_admin() ? '' : ' en las cohortes de su organización' ?>.</p>
 
                 <form class="d-flex gap-2 mb-3" method="POST" action="<?= e(url('PHP/Students.php')) ?>" role="search">

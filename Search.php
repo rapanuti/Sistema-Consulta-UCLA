@@ -46,7 +46,7 @@ public_page_start('Buscar diplomas por cédula', 'search');
 ?>
         <div class="public-card mx-auto" style="max-width: 720px">
             <h1 class="h4 mb-1">Buscar diplomas por cédula</h1>
-            <p class="text-muted">Escriba la cédula completa. Se muestran solo los diplomas vigentes emitidos en este sistema.</p>
+            <p class="text-muted">Escriba la cédula completa. Se muestran solo los diplomas vigentes emitidos en este sistema. <a href="<?= e(url('Verify_Guide.php')) ?>" class="text-nowrap"><i class="bx bx-play-circle"></i> Vea cómo se hace</a></p>
 <?php if ($error): ?>
             <div class="alert alert-warning"><?= e($error) ?></div>
 <?php endif; ?>
