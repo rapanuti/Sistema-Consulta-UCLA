@@ -195,3 +195,5 @@ function fail(Throwable $error, string $message, string $backTo): never
     flash('error', $message);
     redirect($backTo);
 }
+
+require_once __DIR__ . '/audit.php';

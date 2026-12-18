@@ -1,0 +1,70 @@
+# Plan de la fase 2 — emisión de diplomas verificables
+
+Requisitos acordados con el responsable del proyecto (18-12-2026). Parte del modelo de la fase 1 ([MODELO_DATOS.md](MODELO_DATOS.md)).
+
+## Lo que debe hacer el sistema
+
+1. **Organizaciones aliadas.** La universidad acredita instituciones externas (academias, fundaciones, empresas) para que dicten cursos avalados por ella. Cada una tiene un **código único**, que forma parte del código de sus cursos. Las crea la universidad desde una sección propia.
+2. **La universidad registra todo.** Cursos, cohortes, participantes y diplomas los carga la universidad. Cada aliada tiene **usuarios propios** que solo ven lo suyo: consultan sus certificados y les dan el **aval**.
+3. **Aval configurable.** Cada aliada decide si su aval es **obligatorio** antes de emitir o si el diploma puede salir sin él.
+4. **Dos bancos de firmas.** Las firmas **académicas** (autoridades de la universidad) y las de **cada aliada** se registran por separado, con nombre, cargo, vigencia e imagen de la firma.
+5. **Diseño por curso.** Cada curso diseña su diploma, partiendo de una plantilla base de su organización, y ubica libremente las firmas, el logo, el QR y los textos.
+6. **Verificación pública.** Cada participante recibe un enlace y un **código QR** que abren una página pública con:
+   - el diploma tal como se emitió;
+   - los datos en texto (participante, curso, organización, fecha, horas, firmantes);
+   - el estado: **válido** o **anulado**;
+   - la cédula parcialmente oculta;
+   - botones para **descargar el PDF**, **agregar a LinkedIn** (formulario ya lleno: nombre, emisor, fecha, ID y enlace) y **copiar el enlace**.
+7. **Búsqueda pública por cédula.** Una página donde, con la **cédula completa y exacta**, se ven todos los diplomas de esa persona en cualquier organización. Solo muestra el nombre; no se busca por nombre (evita que cualquiera rastree a otras personas).
+
+## Cambios al modelo (migración 004)
+
+| Cambio | Motivo |
+|---|---|
+| Unificar `partners` y `academies` en **organizaciones aliadas** (`partners`), con `code` único, `kind` (academia, fundación, empresa…), logo y `endorsement_required` | **Decidido:** la "Academia" heredada es la organización aliada; su número es el código que ya forma parte del código del curso |
+| `memberships` admite alcance **aliada** (`partner_id`) con rol `endorser` o `viewer` | Usuarios de las aliadas que avalan o consultan |
+| `signers`: firmante de la **universidad** o de una **aliada**, con imagen de firma y huella | Dos bancos de firmas separados |
+| `certificate_templates`: plantilla **base** por organización y plantilla **por cohorte** derivada de ella; versionadas | Cada curso diseña su diploma |
+| Antes de emitir, un **borrador** (`certificate_drafts`) por inscripción aprobada: se revisa, se avala si corresponde y recién ahí se emite el certificado inmutable | El certificado emitido sigue sin poder cambiarse; el aval ocurre antes |
+| `certificate_endorsements`: quién avaló, cuándo y con qué decisión (aprobado o rechazado, con motivo) | Trazabilidad del aval |
+
+## Etapas
+
+Cada etapa termina con pruebas (`db_test.php`, `smoke.sh`) y un recorrido en el navegador.
+
+1. **Modelo** — migración 004 e importador ajustado. ✅ *Hecho el 18-12-2026: 62 pruebas de base de datos y 50 de humo, en MariaDB 10.4 (base nueva) y 10.11 (sobre datos ya importados).*
+2. **Pantallas de administración sobre el modelo nuevo**
+   - Organizaciones de la universidad.
+   - Organizaciones aliadas: alta, código, logo, aval obligatorio o no.
+   - Usuarios y permisos, incluidos los usuarios de las aliadas.
+   - Firmantes académicos y firmantes de cada aliada, con carga de imagen.
+   - Programas, cohortes e inscripción de participantes, también por carga de planilla (CSV).
+   - Retirar las pantallas y tablas heredadas una vez portadas.
+3. **Diseñador de diplomas** — lienzo tamaño carta u oficio, horizontal o vertical; fondo; elementos que se arrastran (textos con variables como `{nombre}` o `{horas}`, firmas, logos, QR); vista previa con datos reales; guardar como versión.
+4. **Emisión**
+   - Borradores por cohorte; avalar o rechazar (usuarios de la aliada).
+   - Emisión en lote: número de registro, libro, folio y renglón.
+   - PDF generado del diseño, con QR y huella SHA-256.
+   - Anulación con motivo y reemisión.
+5. **Parte pública**
+   - `/verificar/{id}`: diploma, datos, estado y botones (PDF, LinkedIn, copiar enlace).
+   - `/verificar`: búsqueda por código o por cédula exacta, con límite de consultas por IP.
+   - Metadatos para que el enlace se vea bien al compartirlo.
+6. **Pantallas de error** (hoy no existen: el servidor muestra su página genérica o una página en blanco). Por analizar y diseñar con el mismo tema:
+   - 404 página no encontrada, 403 sin permiso (p. ej., usuario de una aliada que intenta ver otra), 500 error interno con un código de referencia para buscarlo en el log, sesión vencida o formulario expirado (CSRF), mantenimiento.
+   - En la parte pública: diploma no encontrado, diploma **anulado** (con fecha y aviso, sin ocultarlo), demasiadas consultas.
+   - Configurarlas en `router.php` y en `.htaccess` (`ErrorDocument`), sin mostrar detalles técnicos fuera del modo de desarrollo.
+
+## Decisiones tomadas
+
+- La **UCLA es siempre la institución principal** de todo diploma.
+- La "Academia" heredada es la **organización aliada que avala**; su número es su código.
+- Los "asociados" heredados (p. ej., Amigos de la UCLA) **coorganizan** junto con la UCLA y **no avalan**: en la cohorte van como coorganizador (`partner_id`), separados de la aliada que avala (`endorsing_partner_id`).
+
+## Decisiones pendientes
+
+1. ~~¿"Academia" = organización aliada?~~ **Sí** (18-12-2026). Se fusionan; el número de la academia pasa a ser el código de la aliada.
+2. **¿Qué es el "Número de identificación" de cada estudio** (p. ej. 29762162)?
+3. **Generador de PDF.** El proyecto no usa Composer. Propuesta: agregar Composer con **Dompdf** (HTML a PDF, licencia LGPL), que permite usar el mismo diseño para la vista web y el PDF.
+4. **Dominio público** de las páginas de verificación (va impreso en el QR y no debe cambiar).
+5. **Cuántos dígitos de la cédula se muestran** en la página pública (propuesta: los 3 últimos, `V-*****162`).

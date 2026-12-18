@@ -17,15 +17,18 @@ if ($errors) {
 }
 
 try {
-    db_run(
-        "INSERT INTO studies (Id_Study_Types, Id_Units, Cohort, Year, Id_Academy, Identification_Document,
-                              Study_Name, Id_RA, Number_Hours, Comment_Studies, Date, Status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), 'Active')",
-        [
-            $v['Id_Study_Types'], $v['Id_Units'], $v['Cohort'], $v['Year'], $v['Id_Academy'],
-            $v['Identification_Document'], $v['Study_Name'], $v['Id_RA'], $v['Number_Hours'], $v['Comment_Studies'],
-        ]
-    );
+    with_transaction(function () use ($v): void {
+        db_run(
+            "INSERT INTO studies (Id_Study_Types, Id_Units, Cohort, Year, Id_Academy, Identification_Document,
+                                  Study_Name, Id_RA, Number_Hours, Comment_Studies, Date, Status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), 'Active')",
+            [
+                $v['Id_Study_Types'], $v['Id_Units'], $v['Cohort'], $v['Year'], $v['Id_Academy'],
+                $v['Identification_Document'], $v['Study_Name'], $v['Id_RA'], $v['Number_Hours'], $v['Comment_Studies'],
+            ]
+        );
+        audit('create', 'studies', db()->insert_id, null, $v);
+    });
 } catch (Throwable $error) {
     $_SESSION['old_input'] = $v;
     fail($error, 'No se pudo registrar el estudio.', 'PHP/Register_Study.php');

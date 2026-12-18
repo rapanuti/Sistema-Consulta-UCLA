@@ -45,6 +45,7 @@ try {
     }
 
     if (!$valid) {
+        audit('login_failed', 'session', null, null, ['user' => mb_substr($user, 0, 50)], $row !== null ? (int) $row['Id_User'] : null);
         // Mismo mensaje si el usuario no existe o la contraseña falla: no revela qué usuarios existen.
         flash('error', 'Usuario o contraseña incorrectos.');
         redirect('Login.php');
@@ -52,7 +53,9 @@ try {
 
     if ($needsUpgrade) {
         db_run('UPDATE users SET Password = ? WHERE Id_User = ?', [password_hash($password, PASSWORD_DEFAULT), $row['Id_User']]);
+        audit('password_rehash', 'users', $row['Id_User'], null, null, (int) $row['Id_User']);
     }
+    audit('login', 'session', null, null, null, (int) $row['Id_User']);
 } catch (Throwable $error) {
     fail($error, 'No se pudo iniciar sesión. Intente de nuevo.', 'Login.php');
 }

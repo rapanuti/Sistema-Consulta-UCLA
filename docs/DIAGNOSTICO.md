@@ -20,7 +20,21 @@ La fase 0 está hecha en la copia de trabajo y la prueba automática `tests/smok
 - **Código interno no publicado**: `.htaccess` (Apache) y `router.php` (servidor de desarrollo) bloquean `.env`, `includes/`, `database/`, `docs/`, `tests/` y los `.sql`.
 - **Menú**: "Estudiantes", "Usuarios" y "Ajustes" aparecen marcados como *Pronto* en lugar de llevar a páginas inexistentes. La búsqueda del encabezado, que no hacía nada, se quitó.
 
-Queda para la fase 1 (requiere cambiar el modelo de datos): el código del estudio sigue calculándose en la vista y cambia si se edita la unidad o la academia; las vistas siguen con `DEFINER=root@localhost`; no hay auditoría ni límite de intentos de inicio de sesión más allá de una pausa corta.
+Quedó para la fase 1 y ya se resolvió en el modelo nuevo: código permanente, vistas sin `DEFINER`, auditoría. Sigue pendiente un límite de intentos de inicio de sesión más allá de una pausa corta.
+
+---
+
+## Estado de la fase 1 (18-12-2026)
+
+Modelo nuevo creado **junto** a las tablas actuales; las pantallas siguen funcionando igual. Detalle, diagrama, correspondencia y preguntas abiertas en [MODELO_DATOS.md](MODELO_DATOS.md).
+
+- Migraciones `002_modelo_diplomas.sql` (16 tablas: organizaciones, permisos, personas, programas, cohortes, firmantes, inscripciones, plantillas, libros de registro, certificados y bitácora) y `003_vistas_sin_definer.sql`.
+- Importador repetible `database/import_legacy.php` (con `--dry-run`): el código de cada estudio queda **congelado** como código permanente de la cohorte.
+- Certificados y bitácora **inmutables por trigger**; unicidad de persona por documento, de cohorte por programa + año + número y de libro + folio + renglón.
+- Bitácora de auditoría activa en todas las operaciones actuales (alta, edición, baja, inicio y cierre de sesión, intentos fallidos), en la misma transacción que el cambio.
+- Pruebas: `tests/db_test.php` (33) y `tests/smoke.sh` (50), en MariaDB 10.4 y 10.11.
+
+Siguiente: fase 2, emisión de diplomas verificables. Plan en [PLAN_FASE_2.md](PLAN_FASE_2.md).
 
 ---
 

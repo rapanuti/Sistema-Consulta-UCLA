@@ -22,14 +22,18 @@ if (!ctype_digit($id) || !in_array($action, ['edit', 'delete'], true)) {
     redirect($back);
 }
 
-if (db_one("SELECT 1 AS ok FROM studies WHERE Id_Studies = ? AND Status = 'Active'", [$id]) === null) {
+$before = db_one("SELECT * FROM studies WHERE Id_Studies = ? AND Status = 'Active'", [$id]);
+if ($before === null) {
     flash('error', 'El estudio no existe o ya fue eliminado.');
     redirect($back);
 }
 
 if ($action === 'delete') {
     try {
-        db_run("UPDATE studies SET Status = 'Inactive' WHERE Id_Studies = ?", [$id]);
+        with_transaction(function () use ($id, $before): void {
+            db_run("UPDATE studies SET Status = 'Inactive' WHERE Id_Studies = ?", [$id]);
+            audit('deactivate', 'studies', $id, $before, ['Status' => 'Inactive']);
+        });
     } catch (Throwable $error) {
         fail($error, 'No se pudo eliminar el estudio.', $back);
     }
@@ -44,16 +48,19 @@ if ($errors) {
 }
 
 try {
-    db_run(
-        "UPDATE studies SET Id_Study_Types = ?, Id_Units = ?, Cohort = ?, Year = ?, Id_Academy = ?,
-                            Identification_Document = ?, Study_Name = ?, Id_RA = ?, Number_Hours = ?, Comment_Studies = ?
-         WHERE Id_Studies = ?",
-        [
-            $v['Id_Study_Types'], $v['Id_Units'], $v['Cohort'], $v['Year'], $v['Id_Academy'],
-            $v['Identification_Document'], $v['Study_Name'], $v['Id_RA'], $v['Number_Hours'], $v['Comment_Studies'],
-            $id,
-        ]
-    );
+    with_transaction(function () use ($v, $id, $before): void {
+        db_run(
+            "UPDATE studies SET Id_Study_Types = ?, Id_Units = ?, Cohort = ?, Year = ?, Id_Academy = ?,
+                                Identification_Document = ?, Study_Name = ?, Id_RA = ?, Number_Hours = ?, Comment_Studies = ?
+             WHERE Id_Studies = ?",
+            [
+                $v['Id_Study_Types'], $v['Id_Units'], $v['Cohort'], $v['Year'], $v['Id_Academy'],
+                $v['Identification_Document'], $v['Study_Name'], $v['Id_RA'], $v['Number_Hours'], $v['Comment_Studies'],
+                $id,
+            ]
+        );
+        audit('update', 'studies', $id, array_intersect_key($before, $v), $v);
+    });
 } catch (Throwable $error) {
     fail($error, 'No se pudieron guardar los cambios del estudio.', $back);
 }

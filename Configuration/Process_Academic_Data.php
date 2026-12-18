@@ -24,15 +24,18 @@ if ($catalog === null || !ctype_digit($id) || !in_array($action, ['edit', 'delet
     redirect('PHP/Academic_Consultation.php');
 }
 
-$exists = db_one("SELECT 1 AS ok FROM `{$catalog['table']}` WHERE `{$catalog['pk']}` = ? AND Status = 'Active'", [$id]);
-if ($exists === null) {
+$before = db_one("SELECT * FROM `{$catalog['table']}` WHERE `{$catalog['pk']}` = ? AND Status = 'Active'", [$id]);
+if ($before === null) {
     flash('error', 'El registro no existe o ya fue desactivado.');
     redirect($back);
 }
 
 if ($action === 'delete') {
     try {
-        db_run("UPDATE `{$catalog['table']}` SET Status = 'Inactive' WHERE `{$catalog['pk']}` = ?", [$id]);
+        with_transaction(function () use ($catalog, $id, $before): void {
+            db_run("UPDATE `{$catalog['table']}` SET Status = 'Inactive' WHERE `{$catalog['pk']}` = ?", [$id]);
+            audit('deactivate', $catalog['table'], $id, $before, ['Status' => 'Inactive']);
+        });
     } catch (Throwable $error) {
         fail($error, 'No se pudo eliminar el registro.', $back);
     }
@@ -47,11 +50,14 @@ if ($errors) {
 }
 
 try {
-    $assignments = implode(', ', array_map(fn ($c) => "`$c` = ?", array_keys($values)));
-    db_run(
-        "UPDATE `{$catalog['table']}` SET $assignments WHERE `{$catalog['pk']}` = ?",
-        [...array_values($values), $id]
-    );
+    with_transaction(function () use ($catalog, $values, $id, $before): void {
+        $assignments = implode(', ', array_map(fn ($c) => "`$c` = ?", array_keys($values)));
+        db_run(
+            "UPDATE `{$catalog['table']}` SET $assignments WHERE `{$catalog['pk']}` = ?",
+            [...array_values($values), $id]
+        );
+        audit('update', $catalog['table'], $id, array_intersect_key($before, $values), $values);
+    });
 } catch (Throwable $error) {
     fail($error, 'No se pudieron guardar los cambios.', $back);
 }

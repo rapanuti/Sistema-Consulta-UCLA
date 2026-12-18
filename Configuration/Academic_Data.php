@@ -25,14 +25,17 @@ if ($errors) {
 }
 
 try {
-    $columns = array_keys($values);
-    $sql = sprintf(
-        'INSERT INTO `%s` (%s, `Date`, `Status`) VALUES (%s, CURDATE(), \'Active\')',
-        $catalog['table'],
-        implode(', ', array_map(fn ($c) => "`$c`", $columns)),
-        implode(', ', array_fill(0, count($columns), '?'))
-    );
-    db_run($sql, array_values($values));
+    with_transaction(function () use ($catalog, $values): void {
+        $columns = array_keys($values);
+        $sql = sprintf(
+            'INSERT INTO `%s` (%s, `Date`, `Status`) VALUES (%s, CURDATE(), \'Active\')',
+            $catalog['table'],
+            implode(', ', array_map(fn ($c) => "`$c`", $columns)),
+            implode(', ', array_fill(0, count($columns), '?'))
+        );
+        db_run($sql, array_values($values));
+        audit('create', $catalog['table'], db()->insert_id, null, $values);
+    });
 } catch (Throwable $error) {
     fail($error, 'No se pudo guardar el registro.', $back);
 }

@@ -123,6 +123,18 @@ check "Estudio editado" "$(q "SELECT CONCAT(Study_Name, '|', Cohort, '|', Identi
 post Configuration/Process_Study.php "Id_Studies=$SID" action=delete > /dev/null
 check "Estudio eliminado (baja lógica)" "$(q "SELECT Status FROM studies WHERE Id_Studies = ?" "$SID")" "Inactive"
 
+echo "Bitácora de auditoría"
+check "Alta, edición y baja del estudio quedan registradas" \
+    "$(q "SELECT GROUP_CONCAT(action ORDER BY id) FROM audit_log WHERE entity = 'studies' AND entity_id = ?" "$SID")" "create,update,deactivate"
+check "La edición guarda el valor anterior y el nuevo" \
+    "$(q "SELECT CONCAT(JSON_VALUE(before_data, '$.Number_Hours'), '>', JSON_VALUE(after_data, '$.Number_Hours')) FROM audit_log WHERE entity = 'studies' AND entity_id = ? AND action = 'update'" "$SID")" "40>48"
+check "Cada registro indica el usuario" \
+    "$(q "SELECT COUNT(*) FROM audit_log WHERE entity = 'studies' AND entity_id = ? AND user_id IS NULL" "$SID")" "0"
+check "El intento fallido de inicio de sesión queda registrado" \
+    "$(q "SELECT COUNT(*) > 0 FROM audit_log WHERE action = 'login_failed' AND occurred_at >= NOW() - INTERVAL 10 MINUTE")" "1"
+check "La bitácora no guarda contraseñas (ni la errónea del intento fallido)" \
+    "$(q "SELECT COUNT(*) FROM audit_log WHERE CONCAT(IFNULL(before_data, ''), IFNULL(after_data, '')) LIKE '%incorrecta%' OR after_data LIKE '%\"Password\":\"$%'")" "0"
+
 echo "Limpieza de catálogos de prueba"
 for pair in "study_types:$ST" "attached_units:$UN" "academy:$AC" "associates:$AS" "responsibles:$RE" "responsible_associates:$RA"; do
     post Configuration/Process_Academic_Data.php "catalog=${pair%%:*}" "id=${pair##*:}" action=delete > /dev/null
