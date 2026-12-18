@@ -140,8 +140,9 @@ docker run -d --name ucla-db -p 127.0.0.1:3307:3306 \
 ```
 
 `ucla_system.sql` trae **solo la inicialización**: las 14 unidades de la UCLA (decanatos y
-direcciones), los tipos de estudio (diplomado, curso y taller) y el usuario administrador.
-No trae programas, cohortes, aliadas, personas ni diplomas: se cargan desde el sistema.
+direcciones), los tipos de estudio (diplomado, curso y taller), el usuario administrador y
+el responsable del sistema. No trae programas, cohortes, aliadas, participantes ni diplomas:
+se cargan desde el sistema.
 
 **2. Configuración:** copie `.env.example` como `.env` y complete la base
 (con el contenedor anterior: puerto `3307`, usuario `root`, clave `ucla_dev`).

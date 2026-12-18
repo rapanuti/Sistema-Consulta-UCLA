@@ -127,6 +127,13 @@ CREATE TABLE `responsible_associate` (
 -- --------------------------------------------------------
 
 --
+-- Volcado de datos para la tabla `responsibles`
+--
+
+INSERT INTO `responsibles` (`Id_Responsible`, `Document_Type`, `Identification_Document`, `Date_Birth`, `Firts_Name`, `Second_Name`, `First_LastName`, `Second_LastName`, `Phone_Number`, `Email`, `Gender`, `Comment_Responsible`, `Date`, `Status`) VALUES
+(1, 'V-', '19164408', '1986-05-12', 'OSWALDO', 'JOSE', 'ANZOLA', 'GUTIERREZ', '04145154388', 'RAPANUTI@GMAIL.COM', 'Male', '', '2024-12-22', 'Active');
+
+--
 -- Estructura de tabla para la tabla `responsible_associates`
 --
 
@@ -414,7 +421,7 @@ ALTER TABLE `attached_units`
 -- AUTO_INCREMENT de la tabla `responsibles`
 --
 ALTER TABLE `responsibles`
-  MODIFY `Id_Responsible` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `Id_Responsible` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT de la tabla `responsible_associates`
