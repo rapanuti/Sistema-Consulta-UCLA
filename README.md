@@ -69,7 +69,7 @@ Documentación:
 Con el servidor en marcha (crea registros de prueba con prefijo `ZZ`; úsela solo en desarrollo):
 
 ```bash
-./tests/smoke.sh        # recorre las pantallas por HTTP (79 comprobaciones)
+./tests/smoke.sh        # recorre las pantallas por HTTP (96 comprobaciones)
 php tests/db_test.php   # reglas del modelo e importación (67 comprobaciones)
 ```
 
@@ -84,7 +84,9 @@ php tests/db_test.php   # reglas del modelo e importación (67 comprobaciones)
 | `Configuration/` | Procesadores de formularios (solo POST con token CSRF) |
 | `database/` | Migraciones numeradas, su ejecutor e importador desde las tablas heredadas |
 | `JS/app.js`, `CSS/` | Comportamiento y estilos (tema `macos.css`) |
+| `storage/` | Imágenes subidas (firmas). No se publica ni va a git: respáldela junto con la base |
 | `tests/` | Prueba de humo de punta a punta y pruebas de base de datos |
 | `docs/` | Diagnóstico, modelo de datos y plan |
 
-En producción con Apache, `.htaccess` impide servir `.env`, `includes/`, `database/`, `docs/`, `tests/` y los `.sql`.
+En producción con Apache, `.htaccess` impide servir `.env`, `includes/`, `database/`, `docs/`, `tests/`, `storage/` y los `.sql`.
+El servidor necesita las extensiones `gd` y `fileinfo` para recibir imágenes, y permiso de escritura en `storage/`.

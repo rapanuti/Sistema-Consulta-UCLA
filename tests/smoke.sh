@@ -45,13 +45,13 @@ login_token() { get "Login.php" > /dev/null; grep -o 'name="csrf_token" value="[
 flash_of() { get "$1" > /dev/null; grep -o 'App.showFlashes([^)]*)' "$PAGE"; }
 
 echo "Acceso sin sesión"
-for p in PHP/Dashboard.php PHP/Academic_Data.php PHP/Academic_Consultation.php PHP/Register_Study.php PHP/Study_Information.php PHP/Partners.php PHP/Users.php; do
+for p in PHP/Dashboard.php PHP/Academic_Data.php PHP/Academic_Consultation.php PHP/Register_Study.php PHP/Study_Information.php PHP/Partners.php PHP/Users.php PHP/Signers.php; do
     check "$p redirige al inicio de sesión" "$(get "$p")" "302 $BASE_URL/Login.php"
 done
 before=$(q "SELECT COUNT(*) FROM studies")
 curl -s -o /dev/null -d "Study_Name=X" "$BASE_URL/Configuration/Register_Study.php"
 check "Un procesador sin sesión no escribe" "$(q "SELECT COUNT(*) FROM studies")" "$before"
-for p in .env includes/bootstrap.php ucla_system.sql database/migrate.php docs/DIAGNOSTICO.md; do
+for p in .env includes/bootstrap.php ucla_system.sql database/migrate.php docs/DIAGNOSTICO.md storage/x.png; do
     check "/$p no se sirve" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/$p")" "404"
 done
 
@@ -207,6 +207,47 @@ check "Un usuario inactivo no entra" "$(login_other "$U1" "$UPASS")" "$BASE_URL/
 check "Permisos otorgados quedan en la bitácora" "$(q "SELECT COUNT(*) FROM audit_log WHERE action = 'grant_permission' AND JSON_VALUE(after_data, '$.user_id') IN (?, ?)" "$UID1" "$UID2")" "2"
 post Configuration/Process_User.php action=save "id=$UID2" "User=$U2" User_Name=Dos User_LastName=Prueba "Email=$U2@example.test" Status=Inactive > /dev/null
 rm -f "$OTHER_JAR" "$PAGE.other"
+
+echo "Firmantes"
+# POST multipart (con archivo). Uso: post_file ruta campo=@archivo clave=valor...
+post_file() {
+    local path="$1"; shift
+    local args=()
+    for kv in "$@"; do
+        case "$kv" in *=@*) args+=(-F "$kv") ;; *) args+=(--form-string "$kv") ;; esac
+    done
+    curl -s -b "$JAR" -c "$JAR" -o "$PAGE" -w '%{redirect_url}' "${args[@]}" --form-string "csrf_token=$(token)" "$BASE_URL/$path"
+}
+IMG="$(mktemp -d)"; php -r '$i=imagecreatetruecolor(300,90);imagesavealpha($i,true);imagefill($i,0,0,imagecolorallocatealpha($i,0,0,0,127));imagestring($i,5,20,30,"Firma",imagecolorallocate($i,10,30,120));imagepng($i,$argv[1]);' "$IMG/firma.png"
+printf 'GIF89a<?php echo 1; ?>' > "$IMG/falsa.png"
+DOC="9$(date +%s | tail -c 7)"
+check "La pantalla de firmantes carga" "$(get 'PHP/Signers.php?bank=partner' | cut -d' ' -f1)" "200"
+post_file Configuration/Process_Signer.php action=save source=academic organization_id= document_type=V "document_number=$DOC" first_name=Firma last_name=Prueba "position_title=Rector $TAG" > /dev/null
+check "Sin imagen no se registra" "$(q "SELECT COUNT(*) FROM signers WHERE position_title = ?" "RECTOR $TAG")" "0"
+post_file Configuration/Process_Signer.php action=save source=academic organization_id= document_type=V "document_number=$DOC" first_name=Firma last_name=Prueba "position_title=Rector $TAG" "signature=@$IMG/falsa.png;type=image/png" > /dev/null
+check "Un archivo que no es imagen se rechaza" "$(q "SELECT COUNT(*) FROM signers WHERE position_title = ?" "RECTOR $TAG")" "0"
+post_file Configuration/Process_Signer.php action=save source=academic organization_id= document_type=V "document_number=$DOC" first_name=Firma last_name=Prueba "position_title=Rector $TAG" "signature=@$IMG/firma.png;type=image/png" > /dev/null
+SG="$(q "SELECT id FROM signers WHERE position_title = ?" "RECTOR $TAG")"
+check "Firmante académico de toda la UCLA" "$(q "SELECT CONCAT(source, '|', IFNULL(organization_id, '-'), '|', IFNULL(partner_id, '-')) FROM signers WHERE id = ?" "$SG")" "academic|-|-"
+SPATH="$(q "SELECT signature_path FROM signers WHERE id = ?" "$SG")"
+check "La firma se guarda fuera de la web con su huella" "$(shasum -a 256 "storage/$SPATH" 2>/dev/null | cut -d' ' -f1)" "$(q "SELECT signature_sha256 FROM signers WHERE id = ?" "$SG")"
+check "Con sesión se ve la firma" "$(curl -s -b "$JAR" -o /dev/null -w '%{http_code} %{content_type}' "$BASE_URL/PHP/File.php?signer=$SG")" "200 image/png"
+check "Sin sesión no se ve la firma" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/PHP/File.php?signer=$SG")" "403"
+check "La carpeta storage no se sirve" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/storage/$SPATH")" "404"
+post_file Configuration/Process_Signer.php action=save source=academic organization_id= document_type=V "document_number=$DOC" first_name=Firma last_name=Prueba "position_title=Rector $TAG" "signature=@$IMG/firma.png;type=image/png" > /dev/null
+check "Mismo cargo y banco no se repite" "$(q "SELECT COUNT(*) FROM signers WHERE position_title = ?" "RECTOR $TAG")" "1"
+post_file Configuration/Process_Signer.php action=save source=partner "partner_id=$ALLY" document_type=V "document_number=$DOC" first_name=Firma last_name=Prueba "position_title=Director $TAG" "signature=@$IMG/firma.png;type=image/png" > /dev/null
+check "Firmante de aliada" "$(q "SELECT CONCAT(source, '|', partner_id) FROM signers WHERE position_title = ?" "DIRECTOR $TAG")" "partner|$ALLY"
+check "La persona se registra una sola vez" "$(q "SELECT COUNT(*) FROM persons WHERE document_type = 'V' AND document_number = ?" "$DOC")" "1"
+post_file Configuration/Process_Signer.php action=save "id=$SG" "position_title=Rector encargado $TAG" valid_from=2026-01-01 valid_until=2025-01-01 > /dev/null
+check "Vigencia invertida se rechaza" "$(q "SELECT position_title FROM signers WHERE id = ?" "$SG")" "RECTOR $TAG"
+post_file Configuration/Process_Signer.php action=save "id=$SG" "position_title=Rector encargado $TAG" valid_from=2026-01-01 > /dev/null
+check "Firmante editado" "$(q "SELECT CONCAT(position_title, '|', valid_from) FROM signers WHERE id = ?" "$SG")" "RECTOR ENCARGADO $TAG|2026-01-01"
+post_file Configuration/Process_Signer.php action=delete "id=$SG" > /dev/null
+check "Baja lógica del firmante" "$(q "SELECT status FROM signers WHERE id = ?" "$SG")" "inactive"
+check "Alta, edición y baja quedan en la bitácora" "$(q "SELECT GROUP_CONCAT(action ORDER BY id) FROM audit_log WHERE entity = 'signers' AND entity_id = ?" "$SG")" "create,update,deactivate"
+post_file Configuration/Process_Signer.php action=delete "id=$(q "SELECT id FROM signers WHERE position_title = ?" "DIRECTOR $TAG")" > /dev/null
+rm -rf "$IMG"
 
 echo "Limpieza de catálogos de prueba"
 for pair in "study_types:$ST" "attached_units:$UN" "academy:$AC" "associates:$AS" "responsibles:$RE" "responsible_associates:$RA"; do

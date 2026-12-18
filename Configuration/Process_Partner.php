@@ -6,7 +6,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/partners.php';
 
-require_login();
+require_admin();
 
 $back = 'PHP/Partners.php';
 require_post_with_csrf($back);

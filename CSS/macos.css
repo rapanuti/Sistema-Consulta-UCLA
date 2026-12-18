@@ -765,3 +765,14 @@ div.dt-container .dt-paging .pagination {
   background: var(--mac-accent);
   color: #fff;
 }
+
+/* Miniatura de firma: fondo claro para ver firmas con transparencia */
+.signature-thumb {
+    max-height: 48px;
+    max-width: 150px;
+    object-fit: contain;
+    background: #fff;
+    border: 1px solid var(--bs-border-color, #e5e5ea);
+    border-radius: 6px;
+    padding: 2px 6px;
+}

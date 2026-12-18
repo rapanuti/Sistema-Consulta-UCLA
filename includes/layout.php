@@ -18,6 +18,7 @@ const MENU = [
         ]],
         ['key' => 'organizations', 'label' => 'Organizaciones', 'icon' => 'bx-buildings', 'children' => [
             ['key' => 'partners', 'label' => 'Aliadas y coorganizadores', 'href' => 'PHP/Partners.php'],
+            ['key' => 'signers', 'label' => 'Firmantes', 'href' => 'PHP/Signers.php'],
         ]],
     ],
     'PERFIL' => [

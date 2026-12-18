@@ -22,6 +22,7 @@ if ($institutionId === null && !$rows) {
     flash('error', 'Falta la institución principal: ejecute la importación inicial (database/import_legacy.php).');
 }
 
+$canEdit = is_institution_admin();
 $blank = json_encode([
     'id' => '', 'role' => 'aliada', 'code' => '', 'name' => '', 'kind' => 'academia', 'endorsement_required' => '1',
     'accredited_on' => '', 'accreditation_reference' => '', 'notes' => '',
@@ -48,9 +49,11 @@ page_start('Organizaciones aliadas', 'partners', ['datatables' => true]);
             <div class="container">
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                     <h2 class="mb-0 me-auto">Organizaciones aliadas</h2>
+<?php if ($canEdit): ?>
                     <button type="button" class="btn btn-primary" data-target="#modal_partner" data-mode="create" data-record="<?= e($blank) ?>"<?= $institutionId === null ? ' disabled' : '' ?>>
                         <i class="bx bx-plus"></i> Nueva organización
                     </button>
+<?php endif; ?>
                 </div>
                 <p class="text-muted">
                     La UCLA es la institución principal de todo diploma. Las <strong>aliadas acreditadas</strong> tienen un código único,
@@ -88,7 +91,9 @@ page_start('Organizaciones aliadas', 'partners', ['datatables' => true]);
                                 <td><?= (int) $row['cohorts'] ?></td>
                                 <td class="text-end text-nowrap">
                                     <button type="button" class="btn btn-sm view-btn" title="Ver" data-target="#modal_partner" data-mode="view" data-record="<?= e($json) ?>"><i class="bx bx-show-alt"></i></button>
+<?php if ($canEdit): ?>
                                     <button type="button" class="btn btn-sm edit-btn" title="Editar" data-target="#modal_partner" data-mode="edit" data-record="<?= e($json) ?>"><i class="bx bx-edit"></i></button>
+<?php endif; ?>
                                 </td>
                             </tr>
 <?php endforeach; ?>
