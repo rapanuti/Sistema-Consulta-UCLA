@@ -206,6 +206,8 @@ Variables de `.env`:
 | `SESSION_IDLE_MINUTES` | Minutos sin actividad antes de cerrar la sesión (120 por defecto) |
 | `LINKEDIN_ORGANIZATION_ID` | Número de la página de la UCLA en LinkedIn, para mostrar su logo en el perfil |
 | `APP_DEBUG` | `1` solo en desarrollo: muestra el detalle de los errores |
+| `APP_KEY` | Texto largo al azar, propio de cada instalación |
+| `APP_TIMEZONE` | Zona horaria de las fechas de emisión (`America/Caracas` por defecto) |
 
 ## 🧰 Operación
 
@@ -279,13 +281,16 @@ Los archivos cargados (firmas, logos, fondos y PDF) quedan en `storage/`: bórre
 ├── storage/          Firmas, logos y PDF emitidos (no se publica ni va a git)
 ├── vendor/           Dependencias de Composer (no va a git)
 ├── tests/            Prueba de humo y pruebas de base de datos
-└── docs/             Diagnóstico, modelo de datos y plan
+└── docs/             Instalación, diagnóstico, modelo de datos y plan
 ```
 
 <details>
 <summary><b>Despliegue con Apache</b></summary>
 
 <br>
+
+La instalación completa en un servidor, paso a paso (Apache o Nginx, HTTPS, permisos, respaldos y
+actualizaciones), está en **[`docs/INSTALACION.md`](docs/INSTALACION.md)**. En resumen:
 
 - `.htaccess` impide servir `.env`, `includes/`, `database/`, `docs/`, `tests/`, `storage/`, `vendor/`,
   los `.sql` y los archivos de Composer, y muestra las pantallas de error del sistema.
@@ -301,6 +306,7 @@ Los archivos cargados (firmas, logos, fondos y PDF) quedan en `storage/`: bórre
 
 | Documento | Contenido |
 |---|---|
+| [`docs/INSTALACION.md`](docs/INSTALACION.md) | **Instalación en producción**: servidor, base, HTTPS, permisos, respaldos y actualizaciones |
 | [`docs/DIAGNOSTICO.md`](docs/DIAGNOSTICO.md) | Errores encontrados y análisis académico y archivístico |
 | [`docs/MODELO_DATOS.md`](docs/MODELO_DATOS.md) | Tablas, diagrama y correspondencia con las tablas heredadas |
 | [`docs/PLAN_FASE_2.md`](docs/PLAN_FASE_2.md) | Requisitos, etapas y decisiones de la fase 2 |

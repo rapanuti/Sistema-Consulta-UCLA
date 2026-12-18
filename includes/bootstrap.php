@@ -37,6 +37,9 @@ function env(string $key, ?string $default = null): ?string
     return ($value === false || $value === '') ? $default : $value;
 }
 
+// Las fechas de emisión salen de aquí: no deben depender de la zona del servidor (a menudo UTC).
+date_default_timezone_set(in_array(env('APP_TIMEZONE', 'America/Caracas'), timezone_identifiers_list(), true) ? env('APP_TIMEZONE', 'America/Caracas') : 'America/Caracas');
+
 // ---------- Errores ----------
 
 $appDebug = env('APP_DEBUG', '0') === '1';

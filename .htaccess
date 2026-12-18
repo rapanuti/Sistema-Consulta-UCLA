@@ -1,5 +1,6 @@
 # Apache: no servir configuración, código interno ni documentación.
 Options -Indexes
+DirectoryIndex Login.php
 
 # Pantallas de error del sistema. Si el sitio no está en la raíz del dominio, anteponga su carpeta
 # (la misma de APP_BASE_URL), p. ej. /diplomas/Error.php.
