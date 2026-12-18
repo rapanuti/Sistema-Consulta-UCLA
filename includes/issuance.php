@@ -133,7 +133,7 @@ function enrollment_full(int $enrollmentId): ?array
 {
     return db_one(
         "SELECT e.*, p.document_type, p.document_number, p.first_name, p.middle_name, p.last_name, p.second_last_name, p.email,
-                c.code AS cohort_code, c.cohort_number, c.year, c.starts_on, c.ends_on, c.hours, c.status AS cohort_status,
+                c.code AS cohort_code, c.study_registration_number, c.cohort_number, c.year, c.starts_on, c.ends_on, c.hours, c.status AS cohort_status,
                 c.endorsing_partner_id, c.program_id,
                 pr.name AS program_name, pr.organization_id, t.name AS type_name, t.certificate_title AS type_title,
                 o.name AS organization_name, o.code AS organization_code,
@@ -184,6 +184,7 @@ function diploma_person_data(array $e): array
         'aliada' => (string) ($e['endorser_name'] ?? ''),
         'cohorte' => 'Cohorte ' . (int) $e['cohort_number'] . ' · ' . (int) $e['year'],
         'codigo_cohorte' => $e['cohort_code'],
+        'registro_estudio' => (string) ($e['study_registration_number'] ?? ''),
         'fecha_inicio' => date_long_es($e['starts_on']),
         'fecha_fin' => date_long_es($e['ends_on']),
     ];
@@ -328,6 +329,10 @@ function issuance_blockers(array $cohort, ?array $template): array
     }
     if (open_registry_book((int) $cohort['organization_id']) === null) {
         $out[] = 'La organización no tiene un libro de registro abierto.';
+    }
+    if (in_array('registro_estudio', layout_placeholders(json_decode($template['layout'], true)), true)
+        && trim((string) ($cohort['study_registration_number'] ?? '')) === '') {
+        $out[] = 'El diseño imprime el N.º de registro del estudio, pero la cohorte no lo tiene.';
     }
     // La dirección va impresa en el QR: no se emite hasta que alguien la defina.
     if (configured_public_base_url()[0] === null) {

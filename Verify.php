@@ -103,6 +103,10 @@ public_page_start($valid ? 'Diploma válido de la UCLA' : 'Diploma anulado', 've
                         <dd><?= e($data['programa']) ?><?= (string) ($data['horas'] ?? '') !== '' ? ' · ' . e($data['horas']) . ' horas' : '' ?></dd>
                         <dt>Organización</dt>
                         <dd><?= e($data['organizacion']) ?></dd>
+<?php if ((string) ($data['registro_estudio'] ?? '') !== ''): ?>
+                        <dt>Registro del estudio</dt>
+                        <dd><?= e($data['registro_estudio']) ?></dd>
+<?php endif; ?>
 <?php if (!empty($snapshot['endorsement'])): ?>
                         <dt>Avalado por</dt>
                         <dd><?= e($snapshot['endorsement']['partner']) ?></dd>

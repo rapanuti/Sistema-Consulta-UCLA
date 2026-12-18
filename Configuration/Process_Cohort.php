@@ -41,6 +41,14 @@ if (!$creating) {
 
 [$v, $errors] = cohort_input($creating);
 
+// Cada estudio tiene su propio número de registro (los heredados repetidos se toleran mientras no cambien).
+if (!$errors && $v['study_registration_number'] !== null && ($before['study_registration_number'] ?? null) !== $v['study_registration_number']) {
+    $taken = db_one('SELECT code FROM cohorts WHERE study_registration_number = ? AND id <> ?', [$v['study_registration_number'], (int) $id]);
+    if ($taken !== null) {
+        $errors[] = 'El N.º de registro ' . $v['study_registration_number'] . ' ya lo tiene la cohorte ' . $taken['code'] . '.';
+    }
+}
+
 // La aliada que avala no cambia si ya hay diplomas en preparación o emitidos para la cohorte.
 if (!$errors && $before !== null && !((int) $before['endorsing_partner_id'] === (int) $v['endorsing_partner_id'])) {
     $drafts = db_one('SELECT COUNT(*) AS n FROM certificate_drafts d JOIN enrollments e ON e.id = d.enrollment_id WHERE e.cohort_id = ?', [$id]);

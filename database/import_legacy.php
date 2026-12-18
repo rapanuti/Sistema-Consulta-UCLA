@@ -288,7 +288,7 @@ try {
             'endorsing_partner_id' => $academyById[$s['Id_Academy']] ?? null,
             'partner_id' => $partnerByRa[$s['Id_RA']] ?? null,
             'partner_contact_id' => $contactByRa[$s['Id_RA']] ?? null,
-            'reference_document' => $s['Identification_Document'] !== '' ? $s['Identification_Document'] : null,
+            'study_registration_number' => $s['Identification_Document'] !== '' ? $s['Identification_Document'] : null,
             'notes' => $s['Comment_Studies'] !== '' ? $s['Comment_Studies'] : null,
             'status' => $s['Status'] === 'Active' ? 'open' : 'cancelled',
         ];

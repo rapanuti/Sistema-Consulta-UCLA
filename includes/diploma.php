@@ -30,6 +30,7 @@ const DIPLOMA_FIELDS = [
     'aliada' => ['Aliada que avala (vacío si es solo de la UCLA)', 'ACADEMIA DE EJEMPLO'],
     'cohorte' => ['Número y año de la cohorte', 'Cohorte 7 · 2026'],
     'codigo_cohorte' => ['Código permanente de la cohorte', 'DIP-DCYT-GP-7-2026'],
+    'registro_estudio' => ['N.º de registro del estudio (el de la cohorte)', 'CE-2026-015'],
     'fecha_inicio' => ['Fecha de inicio', '10 de enero de 2026'],
     'fecha_fin' => ['Fecha de culminación', '30 de junio de 2026'],
     'fecha_emision' => ['Fecha de emisión', '18 de diciembre de 2026'],
@@ -173,6 +174,18 @@ function diploma_placeholders(string $text): array
     return array_values(array_unique($m[1]));
 }
 
+/** Campos {así} que usan los textos de un layout. @return list<string> */
+function layout_placeholders(array $layout): array
+{
+    $text = '';
+    foreach ($layout['elements'] ?? [] as $el) {
+        if (($el['type'] ?? '') === 'text') {
+            $text .= ' ' . (string) ($el['text'] ?? '');
+        }
+    }
+    return diploma_placeholders($text);
+}
+
 /** Casillas de firma que usa un layout, en orden. @return list<int> */
 function layout_signature_slots(array $layout): array
 {
@@ -221,6 +234,7 @@ function diploma_sample_data(?array $cohort = null): array
         $data['fecha_inicio'] = date_long_es($cohort['starts_on']) ?: '[sin fecha de inicio]';
         $data['fecha_fin'] = date_long_es($cohort['ends_on']) ?: '[sin fecha de fin]';
         $data['aliada'] = (string) ($cohort['endorser_name'] ?? '');
+        $data['registro_estudio'] = (string) ($cohort['study_registration_number'] ?? '') ?: '[sin N.º de registro]';
     }
     return $data;
 }

@@ -264,6 +264,16 @@ post Configuration/Process_Cohort.php "program_id=$PG" action=save cohort_number
 check "Fin antes del inicio se rechaza" "$(q "SELECT COUNT(*) FROM cohorts WHERE program_id = ? AND cohort_number = 3" "$PG")" "0"
 post Configuration/Process_Cohort.php "program_id=$PG" action=save "id=$C1" cohort_number=1 year=2026 hours=45 "endorsing_partner_id=$ALLY" status=closed starts_on=2026-01-10 ends_on=2026-03-10 > /dev/null
 check "Editar no cambia el código" "$(q "SELECT CONCAT(code, '|', hours, '|', status, '|', endorsing_partner_id) FROM cohorts WHERE id = ?" "$C1")" "$PFX-$TAG-1-2026|45|closed|$ALLY"
+# N.º de registro del estudio
+post Configuration/Process_Cohort.php "program_id=$PG" action=save "id=$C1" cohort_number=1 year=2026 hours=45 "endorsing_partner_id=$ALLY" status=closed "study_registration_number=  ce-$TAG/01 " > /dev/null
+check "Se guarda el N.º de registro del estudio (en mayúsculas)" "$(q "SELECT study_registration_number FROM cohorts WHERE id = ?" "$C1")" "CE-$TAG/01"
+get "PHP/Cohorts.php?program=$PG" > /dev/null
+grep -q "Reg. CE-$TAG/01" "$PAGE" && ok "El N.º de registro aparece en la lista de cohortes" || bad "El N.º de registro aparece en la lista de cohortes"
+post Configuration/Process_Cohort.php "program_id=$PG" action=save cohort_number=4 year=2026 hours=40 "study_registration_number=CE-$TAG/01" > /dev/null
+check "Un N.º de registro repetido se rechaza" "$(q "SELECT COUNT(*) FROM cohorts WHERE program_id = ? AND cohort_number = 4" "$PG")" "0"
+flash_of "PHP/Cohorts.php?program=$PG" | grep -q "ya lo tiene la cohorte" && ok "Dice qué cohorte tiene ese N.º de registro" || bad "Dice qué cohorte tiene ese N.º de registro"
+post Configuration/Process_Cohort.php "program_id=$PG" action=save cohort_number=4 year=2026 hours=40 "study_registration_number=CE<b>1" > /dev/null
+check "Un N.º de registro con caracteres no permitidos se rechaza" "$(q "SELECT COUNT(*) FROM cohorts WHERE program_id = ? AND cohort_number = 4" "$PG")" "0"
 post Configuration/Process_Program.php action=save "id=$PG" "organization_id=$ORG" "program_type_id=$TYPE" "code=Z$TAG" "name=Programa $TAG" > /dev/null
 check "La sigla no cambia si ya hay cohortes con ella" "$(q "SELECT code FROM programs WHERE id = ?" "$PG")" "$TAG"
 NOCODE="$(q "SELECT MIN(p.id) FROM programs p WHERE p.code IS NULL AND p.status = 'active'")"
@@ -295,7 +305,7 @@ check "Quien solo consulta no registra programas" "$(q "SELECT COUNT(*) FROM pro
 other_post Configuration/Process_Logo.php kind=organization "id=$ORG" action=remove > /dev/null
 check "Un usuario de consulta no cambia el logo de su organización" "$(q "SELECT COUNT(*) FROM audit_log WHERE entity = 'organizations' AND entity_id = ? AND action IN ('update_logo','remove_logo') AND user_id = ?" "$ORG" "$UID3")" "0"
 post Configuration/Process_User.php action=save "id=$UID3" "User=$U3" User_Name=Tres User_LastName=Prueba "Email=$U3@example.test" Status=Inactive > /dev/null
-check "Programas y cohortes quedan en la bitácora" "$(q "SELECT COUNT(*) FROM audit_log WHERE (entity = 'programs' AND entity_id = ?) OR (entity = 'cohorts' AND entity_id = ?)" "$PG" "$C1")" "3"
+check "Programas y cohortes quedan en la bitácora" "$(q "SELECT COUNT(*) FROM audit_log WHERE (entity = 'programs' AND entity_id = ?) OR (entity = 'cohorts' AND entity_id = ?)" "$PG" "$C1")" "4"
 rm -f "$OTHER_JAR" "$PAGE.other"
 
 echo "Participantes"
@@ -415,7 +425,7 @@ U4="$(echo "$TAG" | tr 'A-Z' 'a-z')d"
 post Configuration/Process_User.php action=save "User=$U4" User_Name=Cuatro User_LastName=Prueba "Email=$U4@example.test" "Password=$UPASS" "Password_Confirm=$UPASS" > /dev/null
 UID4="$(q "SELECT Id_User FROM users WHERE User = ?" "$U4")"
 post Configuration/Process_Membership.php "user_id=$UID4" action=add scope=partner "partner_id=$P2" role=endorser > /dev/null
-post Configuration/Process_Cohort.php "program_id=$PG" action=save cohort_number=5 year=2026 hours=40 "endorsing_partner_id=$P2" starts_on=2026-02-01 ends_on=2026-05-30 > /dev/null
+post Configuration/Process_Cohort.php "program_id=$PG" action=save cohort_number=5 year=2026 hours=40 "endorsing_partner_id=$P2" starts_on=2026-02-01 ends_on=2026-05-30 "study_registration_number=RE-$TAG" > /dev/null
 C3="$(q "SELECT id FROM cohorts WHERE program_id = ? AND cohort_number = 5" "$PG")"
 for i in 1 2 3; do
     post Configuration/Process_Enrollment.php "cohort_id=$C3" action=add document_type=V "document_number=$((N1 + 30 + i))" "first_name=Persona $i" "last_name=Emision $TAG" participation=participant outcome=approved > /dev/null
@@ -426,6 +436,12 @@ SE="$(q "SELECT id FROM signers WHERE position_title = ?" "RECTOR E$TAG")"
 check "La pantalla de emisión carga" "$(get "PHP/Issuance.php?cohort=$C3" | cut -d' ' -f1)" "200"
 grep -q "no tiene diseño" "$PAGE" && ok "Sin diseño se avisa qué falta" || bad "Sin diseño se avisa qué falta"
 post Configuration/Process_Template.php action=save "cohort_id=$C3" template_id= "base_id=$T2" page_size=letter orientation=landscape "layout=$UNA_FIRMA" "signers[1]=$SE" > /dev/null
+BLOQUEO="$(php -r 'foreach (["bootstrap", "programs", "enrollments", "signers", "issuance"] as $f) { require "includes/$f.php"; }
+    $c = db_one("SELECT c.*, p.organization_id FROM cohorts c JOIN programs p ON p.id = c.program_id WHERE c.id = ?", [$argv[1]]); $t = cohort_template((int) $argv[1]);
+    $l = json_decode($t["layout"], true); $l["elements"][] = ["type" => "text", "text" => "Registro {registro_estudio}"]; $t["layout"] = json_encode($l);
+    $con = implode(" ", issuance_blockers($c, $t)); $c["study_registration_number"] = null; $sin = implode(" ", issuance_blockers($c, $t));
+    echo (str_contains($con, "registro del estudio") ? "bloquea" : "no") . "|" . (str_contains($sin, "registro del estudio") ? "bloquea" : "no");' "$C3")"
+check "Si el diseño imprime el N.º de registro, la cohorte debe tenerlo para emitir" "$BLOQUEO" "no|bloquea"
 # Ajustes: la dirección pública del QR
 if [ -z "$(grep -E '^PUBLIC_BASE_URL=.+' .env 2>/dev/null)" ]; then
     q "UPDATE institutions SET verify_base_url = NULL" > /dev/null
@@ -510,6 +526,7 @@ DOC1="$((N1 + 31))"
 check "Verificación pública por el enlace del QR" "$(curl -s -o "$PAGE.pub" -w '%{http_code}' "$BASE_URL/Verify.php?id=$PUB2")" "200"
 grep -q "Diploma válido" "$PAGE.pub" && ok "Muestra que el diploma es válido" || bad "Muestra que el diploma es válido"
 grep -q "PERSONA 1 EMISION $TAG" "$PAGE.pub" && ok "Muestra el nombre" || bad "Muestra el nombre"
+grep -q "Registro del estudio" "$PAGE.pub" && grep -q "RE-$TAG" "$PAGE.pub" && ok "Muestra el N.º de registro del estudio" || bad "Muestra el N.º de registro del estudio"
 grep -q "$(php -r 'echo "V-" . str_repeat("•", strlen($argv[1]) - 3) . substr($argv[1], -3);' "$DOC1")" "$PAGE.pub" && ok "La cédula aparece enmascarada" || bad "La cédula aparece enmascarada"
 grep -q "$DOC1\|$(php -r 'echo number_format((int)$argv[1], 0, "", ".");' "$DOC1")" "$PAGE.pub" && bad "La cédula completa no aparece en ningún lado" || ok "La cédula completa no aparece en ningún lado"
 grep -q "linkedin.com/profile/add?startTask=CERTIFICATION_NAME" "$PAGE.pub" && ok "Botón de LinkedIn listo" || bad "Botón de LinkedIn listo"

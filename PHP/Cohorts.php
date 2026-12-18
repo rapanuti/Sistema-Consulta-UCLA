@@ -23,7 +23,7 @@ $funding = db_all("SELECT id, name FROM funding_units WHERE status = 'active' OR
 
 $blank = json_encode([
     'id' => '', 'cohort_number' => (string) ((int) max(array_column($rows, 'cohort_number') ?: [0]) + 1), 'year' => date('Y'),
-    'period_label' => '', 'starts_on' => '', 'ends_on' => '', 'modality' => '', 'hours' => (string) ($program['total_hours'] ?? ''),
+    'period_label' => '', 'study_registration_number' => '', 'starts_on' => '', 'ends_on' => '', 'modality' => '', 'hours' => (string) ($program['total_hours'] ?? ''),
     'endorsing_partner_id' => '', 'partner_id' => '', 'funding_unit_id' => '', 'notes' => '', 'status' => 'open',
 ]);
 
@@ -63,13 +63,13 @@ page_start('Cohortes · ' . $program['name'], 'programs', ['datatables' => true]
                         </thead>
                         <tbody>
 <?php foreach ($rows as $row):
-    $record = array_intersect_key($row, array_flip(['id', 'cohort_number', 'year', 'period_label', 'starts_on', 'ends_on', 'modality', 'hours', 'endorsing_partner_id', 'partner_id', 'funding_unit_id', 'notes', 'status']));
+    $record = array_intersect_key($row, array_flip(['id', 'cohort_number', 'year', 'period_label', 'study_registration_number', 'starts_on', 'ends_on', 'modality', 'hours', 'endorsing_partner_id', 'partner_id', 'funding_unit_id', 'notes', 'status']));
     $record['code'] = $row['code'];
     $json = json_encode($record, JSON_UNESCAPED_UNICODE);
     $badge = ['planned' => 'text-bg-light', 'open' => 'text-bg-success', 'closed' => 'text-bg-secondary', 'cancelled' => 'text-bg-danger'][$row['status']]; ?>
                             <tr>
                                 <td class="text-nowrap"><code><?= e($row['code']) ?></code></td>
-                                <td><?= (int) $row['cohort_number'] ?> · <?= (int) $row['year'] ?><?= $row['period_label'] ? ' (' . e($row['period_label']) . ')' : '' ?><br><small class="text-muted"><?= (int) $row['hours'] ?> h<?= $row['modality'] ? ' · ' . e(COHORT_MODALITIES[$row['modality']]) : '' ?></small></td>
+                                <td><?= (int) $row['cohort_number'] ?> · <?= (int) $row['year'] ?><?= $row['period_label'] ? ' (' . e($row['period_label']) . ')' : '' ?><br><small class="text-muted"><?= (int) $row['hours'] ?> h<?= $row['modality'] ? ' · ' . e(COHORT_MODALITIES[$row['modality']]) : '' ?></small><?= $row['study_registration_number'] ? '<br><small class="text-muted text-nowrap" title="N.º de registro del estudio">Reg. ' . e($row['study_registration_number']) . '</small>' : '' ?></td>
                                 <td class="text-nowrap"><?= e(date_es($row['starts_on'])) ?> – <?= e(date_es($row['ends_on'])) ?></td>
                                 <td><?= $row['endorser_name'] ? e($row['endorser_name']) : '<span class="text-muted">Solo la UCLA</span>' ?><?= $row['coorganizer_name'] ? '<br><small class="text-muted">Con ' . e($row['coorganizer_name']) . '</small>' : '' ?></td>
                                 <td><a href="<?= e(url('PHP/Enrollments.php?cohort=' . $row['id'])) ?>"><?= (int) $row['enrollments'] ?> <i class="bx bx-group"></i></a></td>
@@ -121,6 +121,11 @@ page_start('Cohortes · ' . $program['name'], 'programs', ['datatables' => true]
                                 <div class="col-md-3">
                                     <label class="form-label" for="cohort_hours">Horas</label>
                                     <input class="form-control" type="number" id="cohort_hours" name="hours" min="1" max="10000" required>
+                                </div>
+                                <div class="col-md-12">
+                                    <label class="form-label" for="cohort_registration">N.º de registro del estudio <span class="text-muted">(opc.)</span></label>
+                                    <input class="form-control" type="text" id="cohort_registration" name="study_registration_number" maxlength="30" autocomplete="off" spellcheck="false">
+                                    <div class="form-text">El número con que está registrado este estudio. Se puede imprimir en el diploma con <code>{registro_estudio}</code> y se muestra al verificarlo.</div>
                                 </div>
                                 <div class="col-md-4">
                                     <label class="form-label" for="cohort_starts">Inicio <span class="text-muted">(opc.)</span></label>

@@ -80,7 +80,7 @@ erDiagram
 |---|---|---|
 | `attached_units` | `organizations` | El tipo (decanato, dirección…) se deduce del nombre |
 | `study_types` | `program_types` | — |
-| `studies` | `programs` + `cohorts` | Cada fila es una cohorte; los programas se agrupan por organización + tipo + nombre. El **código heredado** (`DIP-DC-6-2024-1234-…`) se guarda como código permanente de la cohorte. `Identification_Document` pasa a `cohorts.reference_document` |
+| `studies` | `programs` + `cohorts` | Cada fila es una cohorte; los programas se agrupan por organización + tipo + nombre. El **código heredado** (`DIP-DC-6-2024-1234-…`) se guarda como código permanente de la cohorte. `Identification_Document` es el **número de registro del estudio**: pasa a `cohorts.study_registration_number` (migración 009) |
 | `associates` | `partners` | Coorganizan junto con la UCLA, que es siempre la institución principal; **no avalan** diplomas. La cohorte los referencia en `partner_id` (decidido el 18-12-2026) |
 | `responsibles`, `student` | `persons` | Se unifican por documento; `V-` pasa a `V`; correos en minúsculas |
 | `responsible_associates` | `partner_contacts` | — |
@@ -96,6 +96,6 @@ El importador se detiene sin guardar nada si dos estudios repiten programa, año
 ## Preguntas abiertas
 
 1. ~~¿Qué es la "Academia"?~~ **Resuelto:** es la organización aliada acreditada por la universidad; su número es su código único. Fusionada con `partners` en la migración 004.
-2. **¿Qué es `Identification_Document` en un estudio** (p. ej. 29762162)? Parece la cédula de una persona (¿el coordinador o facilitador?). Si es así, debería ser un firmante o un `enrollment` con rol *facilitador*, y no un texto suelto.
+2. ~~¿Qué es `Identification_Document` en un estudio?~~ **Resuelto:** es el número de registro de cada estudio. Va en `cohorts.study_registration_number`, se edita en la cohorte, se puede imprimir con `{registro_estudio}` y se muestra al verificar el diploma.
 3. **¿Cómo se numeran hoy los libros de registro** (un libro por organización, o uno institucional)? El modelo admite libros por organización.
 4. **Estados de una cohorte**: el importador marca *abierta* toda cohorte activa. ¿Las de años anteriores deben pasar a *cerrada*?

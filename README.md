@@ -13,7 +13,7 @@ y permite que cualquiera compruebe en segundos si un diploma es auténtico.
 ![MariaDB 10.4+](https://img.shields.io/badge/MariaDB-10.4%2B-003545?logo=mariadb&logoColor=white)
 ![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
 ![Sin framework](https://img.shields.io/badge/framework-ninguno-lightgrey)
-![Pruebas](https://img.shields.io/badge/pruebas-318%20comprobaciones-2ea44f)
+![Pruebas](https://img.shields.io/badge/pruebas-325%20comprobaciones-2ea44f)
 
 [Funcionalidades](#-funcionalidades) ·
 [Cómo funciona](#-cómo-funciona) ·
@@ -58,6 +58,7 @@ La UCLA también puede emitir diplomas sola, sin ninguna aliada.
 - Aval en el portal propio de cada aliada
 - Emisión en lote, todo o nada
 - Libro, folio y renglón; número de registro `ORG-AÑO-00001`
+- Cada cohorte guarda el N.º de registro de su estudio, que puede ir impreso (`{registro_estudio}`) y se muestra al verificar
 - PDF con QR y huella SHA-256
 - Anulación con motivo y reemisión enlazada
 
@@ -228,7 +229,7 @@ php tests/db_test.php
 
 | Prueba | Qué recorre | Comprobaciones |
 |---|---|:-:|
-| `smoke.sh` | Todas las pantallas por HTTP, de punta a punta: permisos, emisión, PDF, verificación pública, errores | 244 |
+| `smoke.sh` | Todas las pantallas por HTTP, de punta a punta: permisos, emisión, PDF, verificación pública, errores | 251 |
 | `db_test.php` | Reglas del modelo, restricciones de la base e importación | 74 |
 
 `db_test.php` también sirve contra otra base: `DB_PORT=3308 DB_PASS=… php tests/db_test.php`.

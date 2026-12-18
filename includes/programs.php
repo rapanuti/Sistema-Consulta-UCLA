@@ -139,6 +139,10 @@ function cohort_input(bool $creating): array
     if ($v['period_label'] !== null && mb_strlen($v['period_label']) > 20) {
         $errors[] = 'El período admite hasta 20 caracteres.';
     }
+    $v['study_registration_number'] = mb_strtoupper(trim(preg_replace('/\s+/', ' ', input('study_registration_number')))) ?: null;
+    if ($v['study_registration_number'] !== null && !preg_match('#^[0-9A-ZÑ][0-9A-ZÑ ./-]{0,29}$#u', $v['study_registration_number'])) {
+        $errors[] = 'El N.º de registro del estudio admite hasta 30 letras, números, espacios, puntos, guiones y barras.';
+    }
     $v['starts_on'] = valid_date_or_null(input('starts_on'), 'inicio', $errors);
     $v['ends_on'] = valid_date_or_null(input('ends_on'), 'fin', $errors);
     if ($v['starts_on'] !== null && $v['ends_on'] !== null && $v['ends_on'] < $v['starts_on']) {
