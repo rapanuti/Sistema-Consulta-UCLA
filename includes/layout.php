@@ -29,6 +29,7 @@ const MENU = [
         ]],
     ],
     'PERFIL' => [
+        ['key' => 'help', 'label' => 'Ayuda', 'icon' => 'bx-help-circle', 'href' => 'PHP/Help.php'],
         ['key' => 'users', 'label' => 'Usuarios', 'icon' => 'bx-user-plus', 'href' => 'PHP/Users.php', 'admin' => true],
         ['key' => 'settings', 'label' => 'Ajustes', 'icon' => 'bx-cog', 'href' => 'PHP/Settings.php', 'admin' => true],
     ],

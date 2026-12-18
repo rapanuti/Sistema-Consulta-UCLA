@@ -476,7 +476,11 @@ post Configuration/Process_Enrollment.php "cohort_id=$C3" action=add document_ty
 post_file Configuration/Process_Signer.php action=save source=academic organization_id= document_type=V "document_number=$((N1 + 21))" first_name=Rector last_name=Prueba "position_title=Rector E$TAG" "signature=@$EMD/firma.png;type=image/png" > /dev/null
 SE="$(q "SELECT id FROM signers WHERE position_title = ?" "RECTOR E$TAG")"
 check "La pantalla de emisión carga" "$(get "PHP/Issuance.php?cohort=$C3" | cut -d' ' -f1)" "200"
+check "La emisión enlaza su recorrido de ayuda" "$(grep -c 'PHP/Help.php?t=emitir' "$PAGE")" "1"
 grep -q "no tiene diseño" "$PAGE" && ok "Sin diseño se avisa qué falta" || bad "Sin diseño se avisa qué falta"
+check "La Ayuda lista los recorridos" "$(get PHP/Help.php | cut -d' ' -f1)|$(grep -c 'Preparar y emitir diplomas' "$PAGE")" "200|1"
+check "El recorrido de emisión carga con sus pasos" "$(get "PHP/Help.php?t=emitir" | cut -d' ' -f1)|$(grep -c 'data-tour-goto=' "$PAGE")" "200|15"
+check "Recorrido inexistente vuelve a la Ayuda" "$(get "PHP/Help.php?t=../x")" "302 $BASE_URL/PHP/Help.php"
 post Configuration/Process_Template.php action=save "cohort_id=$C3" template_id= "base_id=$T2" page_size=letter orientation=landscape "layout=$UNA_FIRMA" "signers[1]=$SE" > /dev/null
 BLOQUEO="$(php -r 'foreach (["bootstrap", "programs", "enrollments", "signers", "issuance"] as $f) { require "includes/$f.php"; }
     $c = db_one("SELECT c.*, p.organization_id FROM cohorts c JOIN programs p ON p.id = c.program_id WHERE c.id = ?", [$argv[1]]); $t = cohort_template((int) $argv[1]);

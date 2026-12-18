@@ -8,6 +8,7 @@ require_once __DIR__ . '/../includes/programs.php';
 require_once __DIR__ . '/../includes/enrollments.php';
 require_once __DIR__ . '/../includes/signers.php';
 require_once __DIR__ . '/../includes/issuance.php';
+require_once __DIR__ . '/../includes/help.php';
 require_once __DIR__ . '/../includes/layout.php';
 
 require_login();
@@ -46,6 +47,7 @@ page_start('Emisión · ' . $cohort['code'], 'programs', ['datatables' => true])
                 <a href="<?= e(url('PHP/Cohorts.php?program=' . $cohort['program_id'])) ?>" class="btn btn-sm btn-link px-0 mb-2"><i class="bx bx-chevron-left"></i> Cohortes de <?= e($cohort['program_name']) ?></a>
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                     <h2 class="mb-0 me-auto">Emisión de diplomas</h2>
+                    <?= help_button('emitir') ?>
                     <a class="btn btn-outline-secondary" href="<?= e(url('PHP/Enrollments.php?cohort=' . $cohort['id'])) ?>"><i class="bx bx-group"></i> Participantes</a>
                     <a class="btn btn-outline-secondary" href="<?= e(url('PHP/Template_Designer.php?cohort=' . $cohort['id'])) ?>"><i class="bx bx-palette"></i> Diseño</a>
                 </div>
