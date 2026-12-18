@@ -69,8 +69,8 @@ Documentación:
 Con el servidor en marcha (crea registros de prueba con prefijo `ZZ`; úsela solo en desarrollo):
 
 ```bash
-./tests/smoke.sh        # recorre las pantallas por HTTP (50 comprobaciones)
-php tests/db_test.php   # reglas del modelo e importación (62 comprobaciones)
+./tests/smoke.sh        # recorre las pantallas por HTTP (79 comprobaciones)
+php tests/db_test.php   # reglas del modelo e importación (67 comprobaciones)
 ```
 
 `db_test.php` también sirve contra otra base: `DB_PORT=3308 DB_PASS=… php tests/db_test.php`.
@@ -79,7 +79,7 @@ php tests/db_test.php   # reglas del modelo e importación (62 comprobaciones)
 
 | Carpeta | Contenido |
 |---|---|
-| `includes/` | Arranque común (`bootstrap.php`), auditoría (`audit.php`), diseño (`layout.php`), catálogos y estudios |
+| `includes/` | Arranque común (`bootstrap.php`), auditoría (`audit.php`), permisos (`permissions.php`), diseño (`layout.php`) y la lógica de cada pantalla |
 | `PHP/` | Páginas del panel |
 | `Configuration/` | Procesadores de formularios (solo POST con token CSRF) |
 | `database/` | Migraciones numeradas, su ejecutor e importador desde las tablas heredadas |

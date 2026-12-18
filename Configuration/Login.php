@@ -60,6 +60,12 @@ try {
     fail($error, 'No se pudo iniciar sesión. Intente de nuevo.', 'Login.php');
 }
 
+if (!access_of((int) $row['Id_User'])['staff']) {
+    audit('login_denied', 'session', null, null, ['reason' => 'sin acceso al panel'], (int) $row['Id_User']);
+    flash('error', 'Su usuario no tiene acceso al panel de la UCLA. El portal de organizaciones aliadas estará disponible próximamente.');
+    redirect('Login.php');
+}
+
 session_regenerate_id(true);
 unset($_SESSION['csrf_token']);
 $_SESSION['Id_User'] = (int) $row['Id_User'];

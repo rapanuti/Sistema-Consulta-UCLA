@@ -5,7 +5,10 @@
  * - Avisos (toastr) a partir de los mensajes del servidor.
  * - [data-section-switch]: un <select> que muestra el bloque [data-section="valor"].
  * - [data-record]: botones que abren un modal y rellenan su formulario por "name".
- *   data-mode="view" deja los campos de solo lectura; "edit" permite modificar.
+ *   data-mode="view" deja los campos de solo lectura; "edit" permite modificar;
+ *   "create" vacía el formulario con el registro dado y oculta [data-existing-only].
+ * - [data-show-when="campo=valor"]: bloque de un formulario que solo se muestra (y envía)
+ *   cuando ese campo del mismo formulario tiene ese valor.
  * - [data-confirm] en un botón submit: pide confirmación antes de enviar.
  * - table.data-table: tabla con búsqueda y paginación (DataTables).
  */
@@ -65,8 +68,28 @@
     }
 
     // ---------- Modal de registro (ver / editar) ----------
+    function applyConditions(form) {
+        form.querySelectorAll('[data-show-when]').forEach(function (block) {
+            const [name, value] = block.dataset.showWhen.split('=');
+            const field = form.elements[name];
+            const visible = !!field && field.value === value;
+            block.hidden = !visible;
+            block.querySelectorAll('input, select, textarea').forEach(function (el) {
+                // Oculto: no se valida ni se envía. Visible: respeta el modo (ver o editar).
+                if (!visible) el.disabled = true;
+                else if (form.dataset.mode !== 'view' && !el.hasAttribute('data-readonly')) el.disabled = false;
+            });
+        });
+    }
+
+    document.addEventListener('change', function (event) {
+        const form = event.target.form;
+        if (form && form.querySelector('[data-show-when]')) applyConditions(form);
+    });
+
     function fillForm(form, record, mode) {
-        const editable = mode === 'edit';
+        form.dataset.mode = mode;
+        const editable = mode === 'edit' || mode === 'create';
         form.querySelectorAll('input, select, textarea').forEach(function (field) {
             if (!field.name || field.type === 'hidden' && field.name === 'csrf_token') return;
             if (Object.prototype.hasOwnProperty.call(record, field.name)) {
@@ -85,6 +108,11 @@
         form.querySelectorAll('[data-edit-only]').forEach(function (el) {
             el.hidden = !editable;
         });
+        // Lo que solo tiene sentido sobre un registro existente (p. ej. eliminar).
+        form.querySelectorAll('[data-existing-only]').forEach(function (el) {
+            el.hidden = mode === 'create';
+        });
+        applyConditions(form);
     }
 
     function initRecordButtons() {
@@ -103,7 +131,8 @@
             const mode = button.dataset.mode || 'view';
             if (form) fillForm(form, record, mode);
             const title = modalEl.querySelector('[data-modal-title]');
-            if (title) title.textContent = (mode === 'edit' ? 'Editar ' : 'Detalle de ') + (title.dataset.modalTitle || '');
+            const prefix = { create: 'Nueva ', edit: 'Editar ' }[mode] || 'Detalle de ';
+            if (title) title.textContent = prefix + (title.dataset.modalTitle || '');
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
         });
     }
@@ -190,6 +219,10 @@
         initSidebar();
         initSectionSwitch();
         initRecordButtons();
+        // Formularios fuera de un modal con bloques condicionales: estado inicial.
+        document.querySelectorAll('form').forEach(function (form) {
+            if (!form.closest('.modal') && form.querySelector('[data-show-when]')) applyConditions(form);
+        });
         initConfirm();
         initTables();
     });

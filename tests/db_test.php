@@ -54,7 +54,7 @@ function import(): string
 
 echo "Esquema\n";
 $applied = array_column(db_all('SELECT migration FROM schema_migrations'), 'migration');
-foreach (['001_users_password_hash.sql', '002_modelo_diplomas.sql', '003_vistas_sin_definer.sql', '004_aliadas_firmas_aval.sql'] as $m) {
+foreach (['001_users_password_hash.sql', '002_modelo_diplomas.sql', '003_vistas_sin_definer.sql', '004_aliadas_firmas_aval.sql', '005_rol_de_aliadas.sql', '006_usuarios_unicos.sql'] as $m) {
     check("Migración $m aplicada", in_array($m, $applied, true));
 }
 check('Vistas heredadas sin DEFINER fijo', value("SELECT COUNT(*) FROM information_schema.views WHERE table_schema = DATABASE() AND security_type = 'DEFINER'") === '0');
@@ -66,9 +66,10 @@ import();
 check('Una organización por unidad adscrita', value('SELECT COUNT(*) FROM organizations') === value('SELECT COUNT(*) FROM attached_units'));
 check('Un tipo de programa por tipo de estudio', value('SELECT COUNT(*) FROM program_types') === value('SELECT COUNT(*) FROM study_types'));
 check('Una cohorte por estudio', value('SELECT COUNT(*) FROM cohorts') === value('SELECT COUNT(*) FROM studies'));
-check('Una aliada por asociado y por academia', value('SELECT COUNT(*) FROM partners') === value('SELECT (SELECT COUNT(*) FROM associates) + (SELECT COUNT(*) FROM academy)'));
+check('Una aliada por asociado y por academia', value('SELECT COUNT(*) FROM partners WHERE legacy_associate_id IS NOT NULL OR legacy_academy_id IS NOT NULL') === value('SELECT (SELECT COUNT(*) FROM associates) + (SELECT COUNT(*) FROM academy)'));
 check('La tabla academies se retiró (son aliadas)', value("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'academies'") === '0');
-check('Cada academia es una aliada de tipo academia con código', value("SELECT COUNT(*) FROM academy a LEFT JOIN partners p ON p.legacy_academy_id = a.Id_Academy AND p.kind = 'academia' AND p.code IS NOT NULL WHERE p.id IS NULL") === '0');
+check('Los asociados son coorganizadores', value("SELECT COUNT(*) FROM partners WHERE legacy_associate_id IS NOT NULL AND role <> 'coorganizador'") === '0');
+check('Cada academia es una aliada de tipo academia con código', value("SELECT COUNT(*) FROM academy a LEFT JOIN partners p ON p.legacy_academy_id = a.Id_Academy AND p.kind = 'academia' AND p.role = 'aliada' AND p.code IS NOT NULL WHERE p.id IS NULL") === '0');
 check(
     'Cada cohorte apunta a la aliada de su academia',
     value('SELECT COUNT(*) FROM cohorts c JOIN studies s ON s.Id_Studies = c.legacy_study_id LEFT JOIN partners p ON p.legacy_academy_id = s.Id_Academy WHERE NOT (c.endorsing_partner_id <=> p.id)') === '0'
@@ -161,6 +162,7 @@ try {
     rejects('Código de aliada con formato inválido', "INSERT INTO partners (institution_id, code, name) VALUES (?, 'zz x', 'ZZ ALIADA MALA')", [$institution], 'ck_partners_code');
     db_run("INSERT INTO partners (institution_id, code, name, kind, endorsement_required) VALUES (?, 'ZZ9001', 'ZZ ACADEMIA DE PRUEBA', 'academia', 1)", [$institution]);
     $partner = (int) $db->insert_id;
+    rejects('Aliada sin código', "INSERT INTO partners (institution_id, role, name) VALUES (?, 'aliada', 'ZZ SIN CODIGO')", [$institution], 'ck_partners_role');
     rejects('Código de aliada repetido', "INSERT INTO partners (institution_id, code, name) VALUES (?, 'ZZ9001', 'ZZ OTRA')", [$institution], 'Duplicate');
     db_run("INSERT INTO partners (institution_id, code, name, endorsement_required) VALUES (?, 'ZZ9002', 'ZZ ALIADA SIN AVAL', 0)", [$institution]);
     $partnerFree = (int) $db->insert_id;
@@ -221,6 +223,7 @@ try {
     rejects('Bitácora: no se modifica', "UPDATE audit_log SET action = 'x' WHERE id = ?", [$auditId], 'no se modifica');
     rejects('Bitácora: no se borra', 'DELETE FROM audit_log WHERE id = ?', [$auditId], 'no se borra');
 
+    rejects('Nombre de usuario repetido', "INSERT INTO users (User, User_Name, User_LastName, Email, Password, Level, Date, Status) SELECT User, 'X', 'Y', 'z@example.test', 'x', '2', CURDATE(), 'Active' FROM users LIMIT 1", [], 'Duplicate');
     rejects('Permiso repetido para la institución', "INSERT INTO memberships (user_id, organization_id, role) SELECT user_id, NULL, 'viewer' FROM memberships WHERE organization_id IS NULL LIMIT 1", [], 'Duplicate');
 } finally {
     $db->rollback();

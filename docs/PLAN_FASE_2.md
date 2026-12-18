@@ -35,8 +35,8 @@ Cada etapa termina con pruebas (`db_test.php`, `smoke.sh`) y un recorrido en el 
 1. **Modelo** — migración 004 e importador ajustado. ✅ *Hecho el 18-12-2026: 62 pruebas de base de datos y 50 de humo, en MariaDB 10.4 (base nueva) y 10.11 (sobre datos ya importados).*
 2. **Pantallas de administración sobre el modelo nuevo**
    - Organizaciones de la universidad.
-   - Organizaciones aliadas: alta, código, logo, aval obligatorio o no.
-   - Usuarios y permisos, incluidos los usuarios de las aliadas.
+   - Organizaciones aliadas: alta, código, aval obligatorio o no. ✅ *Pantalla `PHP/Partners.php` (aliadas y coorganizadores; migración 005 con el papel de cada una). Falta el logo, que llega con la carga de archivos.*
+   - Usuarios y permisos, incluidos los usuarios de las aliadas. ✅ *`PHP/Users.php` y `PHP/User_Permissions.php`, solo para administradores. Un usuario es del personal de la UCLA o de una aliada, nunca de ambos; los de aliadas no entran al panel (su portal llega con la emisión). Nadie se quita su propio permiso de administrador ni deja a la UCLA sin administradores. Migración 006: nombre de usuario único.*
    - Firmantes académicos y firmantes de cada aliada, con carga de imagen.
    - Programas, cohortes e inscripción de participantes, también por carga de planilla (CSV).
    - Retirar las pantallas y tablas heredadas una vez portadas.

@@ -16,9 +16,12 @@ const MENU = [
             ['key' => 'register_study', 'label' => 'Registrar estudio', 'href' => 'PHP/Register_Study.php'],
             ['key' => 'study_information', 'label' => 'Consultar estudios', 'href' => 'PHP/Study_Information.php'],
         ]],
+        ['key' => 'organizations', 'label' => 'Organizaciones', 'icon' => 'bx-buildings', 'children' => [
+            ['key' => 'partners', 'label' => 'Aliadas y coorganizadores', 'href' => 'PHP/Partners.php'],
+        ]],
     ],
     'PERFIL' => [
-        ['key' => 'users', 'label' => 'Usuarios', 'icon' => 'bx-user-plus', 'soon' => true],
+        ['key' => 'users', 'label' => 'Usuarios', 'icon' => 'bx-user-plus', 'href' => 'PHP/Users.php', 'admin' => true],
         ['key' => 'settings', 'label' => 'Ajustes', 'icon' => 'bx-cog', 'soon' => true],
     ],
 ];
@@ -71,7 +74,10 @@ function page_start(string $title, string $active, array $options = []): void
 <?php foreach (MENU as $section => $items): ?>
                     <div class="nav_items">
                         <h3 class="nav_subtitle"><?= e($section) ?></h3>
-<?php foreach ($items as $item): ?>
+<?php foreach ($items as $item):
+    if (!empty($item['admin']) && !is_institution_admin()) {
+        continue;
+    } ?>
 <?php if (!empty($item['children'])):
     $isOpen = in_array($active, array_column($item['children'], 'key'), true); ?>
                         <div class="nav_dropdown<?= $isOpen ? ' is-open' : '' ?>">

@@ -45,7 +45,7 @@ login_token() { get "Login.php" > /dev/null; grep -o 'name="csrf_token" value="[
 flash_of() { get "$1" > /dev/null; grep -o 'App.showFlashes([^)]*)' "$PAGE"; }
 
 echo "Acceso sin sesión"
-for p in PHP/Dashboard.php PHP/Academic_Data.php PHP/Academic_Consultation.php PHP/Register_Study.php PHP/Study_Information.php; do
+for p in PHP/Dashboard.php PHP/Academic_Data.php PHP/Academic_Consultation.php PHP/Register_Study.php PHP/Study_Information.php PHP/Partners.php PHP/Users.php; do
     check "$p redirige al inicio de sesión" "$(get "$p")" "302 $BASE_URL/Login.php"
 done
 before=$(q "SELECT COUNT(*) FROM studies")
@@ -134,6 +134,79 @@ check "El intento fallido de inicio de sesión queda registrado" \
     "$(q "SELECT COUNT(*) > 0 FROM audit_log WHERE action = 'login_failed' AND occurred_at >= NOW() - INTERVAL 10 MINUTE")" "1"
 check "La bitácora no guarda contraseñas (ni la errónea del intento fallido)" \
     "$(q "SELECT COUNT(*) FROM audit_log WHERE CONCAT(IFNULL(before_data, ''), IFNULL(after_data, '')) LIKE '%incorrecta%' OR after_data LIKE '%\"Password\":\"$%'")" "0"
+
+echo "Organizaciones aliadas"
+check "La pantalla carga" "$(get PHP/Partners.php | cut -d' ' -f1)" "200"
+post Configuration/Process_Partner.php action=save role=aliada "code=$TAG" "name=Aliada $TAG" kind=academia endorsement_required=1 accredited_on=2025-01-15 "accreditation_reference=Acta 1" > /dev/null
+PID="$(q "SELECT id FROM partners WHERE code = ?" "$TAG")"
+check "Aliada registrada con su código" "$(q "SELECT CONCAT(role, '|', name, '|', endorsement_required) FROM partners WHERE id = ?" "$PID")" "aliada|ALIADA $TAG|1"
+post Configuration/Process_Partner.php action=save role=aliada "code=$TAG" "name=Otra $TAG" kind=academia endorsement_required=1 > /dev/null
+flash_of PHP/Partners.php | grep -q "Ya existe una organización con el código" && ok "Código repetido se rechaza con mensaje claro" || bad "Código repetido se rechaza con mensaje claro"
+post Configuration/Process_Partner.php action=save role=aliada code= "name=Sin codigo $TAG" kind=academia endorsement_required=1 > /dev/null
+check "Aliada sin código no se registra" "$(q "SELECT COUNT(*) FROM partners WHERE name = ?" "SIN CODIGO $TAG")" "0"
+post Configuration/Process_Partner.php action=save role=coorganizador "code=X$TAG" "name=Coorg $TAG" kind=fundacion endorsement_required=1 > /dev/null
+check "Coorganizador sin código ni aval" "$(q "SELECT CONCAT(role, '|', IFNULL(code, '-'), '|', endorsement_required) FROM partners WHERE name = ?" "COORG $TAG")" "coorganizador|-|0"
+post Configuration/Process_Partner.php action=save "id=$PID" role=aliada "code=$TAG" "name=Aliada editada $TAG" kind=empresa endorsement_required=0 > /dev/null
+check "Aliada editada (aval opcional)" "$(q "SELECT CONCAT(name, '|', kind, '|', endorsement_required) FROM partners WHERE id = ?" "$PID")" "ALIADA EDITADA $TAG|empresa|0"
+ACAD="$(q "SELECT endorsing_partner_id FROM cohorts WHERE endorsing_partner_id IS NOT NULL LIMIT 1")"
+if [ -n "$ACAD" ]; then
+    post Configuration/Process_Partner.php action=save "id=$ACAD" role=coorganizador "name=$(q "SELECT name FROM partners WHERE id = ?" "$ACAD")" kind=academia > /dev/null
+    check "Una aliada que avala cursos no pasa a coorganizador" "$(q "SELECT role FROM partners WHERE id = ?" "$ACAD")" "aliada"
+fi
+post Configuration/Process_Partner.php action=delete "id=$PID" > /dev/null
+check "Baja lógica de la aliada" "$(q "SELECT status FROM partners WHERE id = ?" "$PID")" "inactive"
+check "Alta, edición y baja quedan en la bitácora" \
+    "$(q "SELECT GROUP_CONCAT(action ORDER BY id) FROM audit_log WHERE entity = 'partners' AND entity_id = ?" "$PID")" "create,update,deactivate"
+post Configuration/Process_Partner.php action=delete "id=$(q "SELECT id FROM partners WHERE name = ?" "COORG $TAG")" > /dev/null
+
+echo "Usuarios y permisos"
+# Inicia sesión con otro usuario en una sesión aparte; imprime adónde lo envía el sistema.
+OTHER_JAR="$JAR.other"
+login_other() {
+    rm -f "$OTHER_JAR"
+    curl -s -b "$OTHER_JAR" -c "$OTHER_JAR" -o "$PAGE.other" "$BASE_URL/Login.php"
+    local t; t=$(grep -o 'name="csrf_token" value="[a-f0-9]*"' "$PAGE.other" | head -1 | sed 's/.*value="//; s/"//')
+    curl -s -b "$OTHER_JAR" -c "$OTHER_JAR" -o /dev/null -w '%{redirect_url}' --data-urlencode "csrf_token=$t" \
+        --data-urlencode "User=$1" --data-urlencode "Password=$2" "$BASE_URL/Configuration/Login.php"
+}
+other_get() { curl -s -b "$OTHER_JAR" -c "$OTHER_JAR" -o /dev/null -w '%{http_code} %{redirect_url}' "$BASE_URL/$1"; }
+U1="$(echo "$TAG" | tr 'A-Z' 'a-z')a"; U2="$(echo "$TAG" | tr 'A-Z' 'a-z')b"; UPASS="Clave-de-prueba-$TAG"
+check "La pantalla de usuarios carga" "$(get PHP/Users.php | cut -d' ' -f1)" "200"
+post Configuration/Process_User.php action=save "User=$U1" User_Name=Uno User_LastName=Prueba "Email=$U1@example.test" Password=corta Password_Confirm=corta > /dev/null
+check "Contraseña corta se rechaza" "$(q "SELECT COUNT(*) FROM users WHERE User = ?" "$U1")" "0"
+r=$(post Configuration/Process_User.php action=save "User=$U1" User_Name=Uno User_LastName=Prueba "Email=$U1@example.test" "Password=$UPASS" "Password_Confirm=$UPASS")
+UID1="$(q "SELECT Id_User FROM users WHERE User = ?" "$U1")"
+check "Alta de usuario lleva a asignar permisos" "$r" "$BASE_URL/PHP/User_Permissions.php?id=$UID1"
+check "La contraseña se guarda cifrada" "$(q "SELECT LEFT(Password, 4) FROM users WHERE Id_User = ?" "$UID1")" "\$2y\$"
+post Configuration/Process_User.php action=save "User=$U1" User_Name=Otro User_LastName=Prueba "Email=x$U1@example.test" "Password=$UPASS" "Password_Confirm=$UPASS" > /dev/null
+flash_of PHP/Users.php | grep -q "Ya existe el usuario" && ok "Usuario repetido se rechaza" || bad "Usuario repetido se rechaza"
+check "Sin permisos no puede entrar" "$(login_other "$U1" "$UPASS")" "$BASE_URL/Login.php"
+ORG="$(q "SELECT MIN(id) FROM organizations WHERE status = 'active'")"
+post Configuration/Process_Membership.php "user_id=$UID1" action=add scope=organization "organization_id=$ORG" role=viewer > /dev/null
+check "Con permiso en una organización entra al panel" "$(login_other "$U1" "$UPASS")" "$BASE_URL/PHP/Dashboard.php"
+check "Quien no es administrador no ve la pantalla de usuarios" "$(other_get PHP/Users.php)" "302 $BASE_URL/PHP/Dashboard.php"
+check "Quien no es administrador no asigna permisos" \
+    "$(curl -s -b "$OTHER_JAR" -o /dev/null -w '%{http_code}' --data-urlencode "user_id=$UID1" --data-urlencode action=add --data-urlencode scope=institution --data-urlencode role=admin "$BASE_URL/Configuration/Process_Membership.php"; q "SELECT COUNT(*) FROM memberships WHERE user_id = ? AND role = 'admin'" "$UID1")" "3020"
+post Configuration/Process_User.php action=save "User=$U2" User_Name=Dos User_LastName=Prueba "Email=$U2@example.test" "Password=$UPASS" "Password_Confirm=$UPASS" > /dev/null
+UID2="$(q "SELECT Id_User FROM users WHERE User = ?" "$U2")"
+ALLY="$(q "SELECT MIN(id) FROM partners WHERE role = 'aliada' AND status = 'active'")"
+post Configuration/Process_Membership.php "user_id=$UID2" action=add scope=partner "partner_id=$ALLY" role=endorser > /dev/null
+check "Usuario de aliada con permiso de aval" "$(q "SELECT CONCAT(partner_id, '|', role) FROM memberships WHERE user_id = ?" "$UID2")" "$ALLY|endorser"
+check "Un usuario de aliada no entra al panel" "$(login_other "$U2" "$UPASS")" "$BASE_URL/Login.php"
+check "El intento queda registrado" "$(q "SELECT COUNT(*) FROM audit_log WHERE action = 'login_denied' AND user_id = ?" "$UID2")" "1"
+post Configuration/Process_Membership.php "user_id=$UID2" action=add scope=institution role=viewer > /dev/null
+check "No se mezclan permisos de aliada y de la UCLA" "$(q "SELECT COUNT(*) FROM memberships WHERE user_id = ?" "$UID2")" "1"
+ROOTID="$(q "SELECT Id_User FROM users WHERE User = ?" "$TEST_USER")"
+post Configuration/Process_Membership.php "user_id=$ROOTID" action=remove "membership_id=$(q "SELECT id FROM memberships WHERE user_id = ? AND role = 'admin' AND organization_id IS NULL AND partner_id IS NULL" "$ROOTID")" > /dev/null
+check "Nadie se quita a sí mismo el permiso de administrador" "$(q "SELECT COUNT(*) FROM memberships WHERE user_id = ? AND role = 'admin'" "$ROOTID")" "1"
+post Configuration/Process_User.php action=save "id=$ROOTID" "User=$TEST_USER" User_Name=Root User_LastName=Root "Email=$TEST_USER@example.test" Status=Inactive > /dev/null
+check "Nadie desactiva su propio usuario" "$(q "SELECT Status FROM users WHERE Id_User = ?" "$ROOTID")" "Active"
+post Configuration/Process_User.php action=save "id=$UID1" "User=$U1" User_Name=Uno User_LastName=Editado "Email=$U1@example.test" Status=Inactive > /dev/null
+check "Usuario editado y desactivado" "$(q "SELECT CONCAT(User_LastName, '|', Status) FROM users WHERE Id_User = ?" "$UID1")" "EDITADO|Inactive"
+check "Un usuario inactivo no entra" "$(login_other "$U1" "$UPASS")" "$BASE_URL/Login.php"
+check "Permisos otorgados quedan en la bitácora" "$(q "SELECT COUNT(*) FROM audit_log WHERE action = 'grant_permission' AND JSON_VALUE(after_data, '$.user_id') IN (?, ?)" "$UID1" "$UID2")" "2"
+post Configuration/Process_User.php action=save "id=$UID2" "User=$U2" User_Name=Dos User_LastName=Prueba "Email=$U2@example.test" Status=Inactive > /dev/null
+rm -f "$OTHER_JAR" "$PAGE.other"
 
 echo "Limpieza de catálogos de prueba"
 for pair in "study_types:$ST" "attached_units:$UN" "academy:$AC" "associates:$AS" "responsibles:$RE" "responsible_associates:$RA"; do

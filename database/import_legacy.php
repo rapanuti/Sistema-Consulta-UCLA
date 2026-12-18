@@ -236,7 +236,7 @@ try {
             'code' => $code,
             'name' => $name,
             'status' => legacy_status($a['Status']),
-        ], ['institution_id' => $institutionId, 'kind' => 'academia', 'created_at' => $a['Date'] . ' 00:00:00']);
+        ], ['institution_id' => $institutionId, 'role' => 'aliada', 'kind' => 'academia', 'created_at' => $a['Date'] . ' 00:00:00']);
     }
     foreach (db_all('SELECT * FROM unit_resources ORDER BY Id_Resources') as $f) {
         $current = existing_id('funding_units', (int) $f['Id_Resources'], 'legacy_resource_id');

@@ -54,7 +54,7 @@ erDiagram
 | `organizations` | Decanatos, direcciones, rectorado… que emiten diplomas | Siglas únicas por institución; jerarquía opcional; id de página de LinkedIn |
 | `memberships` | Permisos: usuarios de la universidad (`admin`, `issuer`, `viewer`) en una organización o en toda la institución, y usuarios de una aliada (`endorser`, `viewer`) | Un permiso por usuario y alcance; un usuario de aliada no administra |
 | `persons` | Ficha única de persona: estudiantes, responsables, firmantes | **Documento único** (tipo + número) |
-| `partners` / `partner_contacts` | **Organizaciones aliadas** (academias, fundaciones, empresas) y su persona responsable. Incluye si su aval es obligatorio | **Código único** (mayúsculas, dígitos y guiones) y nombre único |
+| `partners` / `partner_contacts` | **Organizaciones aliadas** (academias, fundaciones, empresas) y su persona responsable. Papel (`role`): **aliada** (acreditada, avala) o **coorganizador** (no avala). Incluye si su aval es obligatorio | **Código único** (mayúsculas, dígitos y guiones) y nombre único |
 | `program_types` | Curso, diplomado, taller… | Siglas únicas |
 | `programs` | El programa (lo que se ofrece) | Nombre único por organización y tipo |
 | `cohorts` | Cada vez que se dicta: año, cohorte, fechas, modalidad, horas | **Código permanente único**; no se repite programa + año + cohorte; fin ≥ inicio |

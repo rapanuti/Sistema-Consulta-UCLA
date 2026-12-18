@@ -127,6 +127,13 @@ function require_login(): void
         flash('error', 'Debe iniciar sesión para acceder.');
         redirect('Login.php');
     }
+    // El panel es del personal de la UCLA; los usuarios de aliadas tendrán su propio portal.
+    if (!is_staff()) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+        flash('error', 'Su usuario no tiene acceso al panel de la UCLA.');
+        redirect('Login.php');
+    }
 }
 
 function current_user_name(): string
@@ -197,3 +204,4 @@ function fail(Throwable $error, string $message, string $backTo): never
 }
 
 require_once __DIR__ . '/audit.php';
+require_once __DIR__ . '/permissions.php';
