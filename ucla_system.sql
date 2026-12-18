@@ -35,12 +35,6 @@ CREATE TABLE `academy` (
   `Status` enum('Active','Inactive') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Volcado de datos para la tabla `academy`
---
-
-INSERT INTO `academy` (`Id_Academy`, `Academy_Number`, `Academy_Name`, `Date`, `Status`) VALUES
-(1, '1234', 'ACADEMIA', '2024-12-21', 'Active');
 
 -- --------------------------------------------------------
 
@@ -56,13 +50,6 @@ CREATE TABLE `associates` (
   `Status` enum('Active','Inactive') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Volcado de datos para la tabla `associates`
---
-
-INSERT INTO `associates` (`Id_Associate`, `Associate_Name`, `Associate_Comment`, `Date`, `Status`) VALUES
-(1, 'AMIGOS DE LA UCLA', 'SIN OBSERVACIONES', '2024-12-21', 'Active'),
-(2, 'FUNDACIÓN EDUCATIVA LARA', 'COLABORADOR EN PROYECTOS DE INVESTIGACIÓN', '2024-12-17', 'Active');
 
 -- --------------------------------------------------------
 
@@ -121,12 +108,6 @@ CREATE TABLE `responsibles` (
   `Status` enum('Active','Inactive') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Volcado de datos para la tabla `responsibles`
---
-
-INSERT INTO `responsibles` (`Id_Responsible`, `Document_Type`, `Identification_Document`, `Date_Birth`, `Firts_Name`, `Second_Name`, `First_LastName`, `Second_LastName`, `Phone_Number`, `Email`, `Gender`, `Comment_Responsible`, `Date`, `Status`) VALUES
-(1, 'V-', '19164408', '1986-05-12', 'OSWALDO', 'JOSE', 'ANZOLA', 'GUTIERREZ', '04145154388', 'RAPANUTI@GMAIL.COM', 'Male', '', '2024-12-22', 'Active');
 
 -- --------------------------------------------------------
 
@@ -157,12 +138,6 @@ CREATE TABLE `responsible_associates` (
   `Status` enum('Active','Inactive') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Volcado de datos para la tabla `responsible_associates`
---
-
-INSERT INTO `responsible_associates` (`Id_RA`, `Id_Responsible`, `Id_Associate`, `Date`, `Status`) VALUES
-(1, 1, 1, '2024-12-18', 'Active');
 
 -- --------------------------------------------------------
 
@@ -227,12 +202,6 @@ CREATE TABLE `studies` (
   `Status` enum('Active','Inactive') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Volcado de datos para la tabla `studies`
---
-
-INSERT INTO `studies` (`Id_Studies`, `Id_Study_Types`, `Id_Units`, `Cohort`, `Year`, `Id_Academy`, `Identification_Document`, `Study_Name`, `Id_RA`, `Number_Hours`, `Comment_Studies`, `Date`, `Status`) VALUES
-(1, 1, 3, 6, '2024', 1, '29762162', 'CIENCIA', 1, 4, 'SIN OBSERVACIÓN', '2024-12-22', 'Active');
 
 -- --------------------------------------------------------
 
@@ -297,12 +266,6 @@ CREATE TABLE `unit_resources` (
   `Status` enum('Active','Inactive') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Volcado de datos para la tabla `unit_resources`
---
-
-INSERT INTO `unit_resources` (`Id_Resources`, `Diminutive_Resource`, `Resource_Name`, `Date`, `Status`) VALUES
-(1, 'UGR', 'UNIDAD DE INVESTIGACION Y DESARROLLO', '2024-12-21', 'Active');
 
 -- --------------------------------------------------------
 
@@ -433,13 +396,13 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT de la tabla `academy`
 --
 ALTER TABLE `academy`
-  MODIFY `Id_Academy` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `Id_Academy` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `associates`
 --
 ALTER TABLE `associates`
-  MODIFY `Id_Associate` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `Id_Associate` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `attached_units`
@@ -451,13 +414,13 @@ ALTER TABLE `attached_units`
 -- AUTO_INCREMENT de la tabla `responsibles`
 --
 ALTER TABLE `responsibles`
-  MODIFY `Id_Responsible` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `Id_Responsible` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `responsible_associates`
 --
 ALTER TABLE `responsible_associates`
-  MODIFY `Id_RA` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `Id_RA` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `student`
@@ -475,7 +438,7 @@ ALTER TABLE `student_studies`
 -- AUTO_INCREMENT de la tabla `studies`
 --
 ALTER TABLE `studies`
-  MODIFY `Id_Studies` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `Id_Studies` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `study_types`
@@ -487,7 +450,7 @@ ALTER TABLE `study_types`
 -- AUTO_INCREMENT de la tabla `unit_resources`
 --
 ALTER TABLE `unit_resources`
-  MODIFY `Id_Resources` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `Id_Resources` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `users`

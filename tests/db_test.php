@@ -65,14 +65,13 @@ echo "Importación\n";
 import();
 check('Una organización por unidad adscrita', value('SELECT COUNT(*) FROM organizations WHERE legacy_unit_id IS NOT NULL') === value('SELECT COUNT(*) FROM attached_units'));
 check('Un tipo de programa por tipo de estudio', value('SELECT COUNT(*) FROM program_types WHERE legacy_study_type_id IS NOT NULL') === value('SELECT COUNT(*) FROM study_types'));
-check('La sigla de programa solo admite mayúsculas y números', (function (): bool {
-    try {
-        db_run("UPDATE programs SET code = 'con espacio' WHERE id = (SELECT id FROM (SELECT MIN(id) AS id FROM programs) x)");
-        return false;
-    } catch (mysqli_sql_exception) {
-        return true;
-    }
-})());
+rejects(
+    'La sigla de programa solo admite mayúsculas y números',
+    "INSERT INTO programs (organization_id, program_type_id, code, name)
+     SELECT (SELECT MIN(id) FROM organizations), (SELECT MIN(id) FROM program_types), 'con espacio', 'ZZ SIGLA INVALIDA'",
+    [],
+    'ck_programs_code'
+);
 check('Una cohorte por estudio', value('SELECT COUNT(*) FROM cohorts WHERE legacy_study_id IS NOT NULL') === value('SELECT COUNT(*) FROM studies'));
 check('Una aliada por asociado y por academia', value('SELECT COUNT(*) FROM partners WHERE legacy_associate_id IS NOT NULL OR legacy_academy_id IS NOT NULL') === value('SELECT (SELECT COUNT(*) FROM associates) + (SELECT COUNT(*) FROM academy)'));
 check('La tabla academies se retiró (son aliadas)', value("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'academies'") === '0');

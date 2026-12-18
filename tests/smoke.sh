@@ -175,7 +175,9 @@ check "Quien no es administrador no asigna permisos" \
     "$(curl -s -b "$OTHER_JAR" -o /dev/null -w '%{http_code}' --data-urlencode "user_id=$UID1" --data-urlencode action=add --data-urlencode scope=institution --data-urlencode role=admin "$BASE_URL/Configuration/Process_Membership.php"; q "SELECT COUNT(*) FROM memberships WHERE user_id = ? AND role = 'admin'" "$UID1")" "3020"
 post Configuration/Process_User.php action=save "User=$U2" User_Name=Dos User_LastName=Prueba "Email=$U2@example.test" "Password=$UPASS" "Password_Confirm=$UPASS" > /dev/null
 UID2="$(q "SELECT Id_User FROM users WHERE User = ?" "$U2")"
-ALLY="$(q "SELECT MIN(id) FROM partners WHERE role = 'aliada' AND status = 'active'")"
+# Aliada propia de la prueba, sin aval obligatorio: no depende de los datos que tenga la base.
+post Configuration/Process_Partner.php action=save role=aliada "code=S$TAG" "name=Aliada simple $TAG" kind=academia endorsement_required=0 > /dev/null
+ALLY="$(q "SELECT id FROM partners WHERE code = ?" "S$TAG")"
 post Configuration/Process_Membership.php "user_id=$UID2" action=add scope=partner "partner_id=$ALLY" role=endorser > /dev/null
 check "Usuario de aliada con permiso de aval" "$(q "SELECT CONCAT(partner_id, '|', role) FROM memberships WHERE user_id = ?" "$UID2")" "$ALLY|endorser"
 check "Un usuario de aliada entra a su portal" "$(login_other "$U2" "$UPASS")" "$BASE_URL/PHP/Partner_Endorsements.php"

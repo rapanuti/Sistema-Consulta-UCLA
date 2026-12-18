@@ -13,7 +13,7 @@ y permite que cualquiera compruebe en segundos si un diploma es auténtico.
 ![MariaDB 10.4+](https://img.shields.io/badge/MariaDB-10.4%2B-003545?logo=mariadb&logoColor=white)
 ![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
 ![Sin framework](https://img.shields.io/badge/framework-ninguno-lightgrey)
-![Pruebas](https://img.shields.io/badge/pruebas-325%20comprobaciones-2ea44f)
+![Pruebas](https://img.shields.io/badge/pruebas-320%20comprobaciones-2ea44f)
 
 [Funcionalidades](#-funcionalidades) ·
 [Cómo funciona](#-cómo-funciona) ·
@@ -139,6 +139,10 @@ docker run -d --name ucla-db -p 127.0.0.1:3307:3306 \
   -v "$PWD/ucla_system.sql:/docker-entrypoint-initdb.d/ucla_system.sql:ro" mariadb:10.11
 ```
 
+`ucla_system.sql` trae **solo la inicialización**: las 14 unidades de la UCLA (decanatos y
+direcciones), los tipos de estudio (diplomado, curso y taller) y el usuario administrador.
+No trae programas, cohortes, aliadas, personas ni diplomas: se cargan desde el sistema.
+
 **2. Configuración:** copie `.env.example` como `.env` y complete la base
 (con el contenedor anterior: puerto `3307`, usuario `root`, clave `ucla_dev`).
 
@@ -165,8 +169,8 @@ php database/import_legacy.php
 php -S 127.0.0.1:8080 router.php
 ```
 
-Abra <http://127.0.0.1:8080>. El usuario inicial es el que trae `ucla_system.sql`:
-**cambie su contraseña** antes de usar el sistema con datos reales.
+Abra <http://127.0.0.1:8080> y entre con el usuario inicial (`root`, clave `root`).
+**Cambie esa contraseña** antes de usar el sistema con datos reales.
 
 **6. Dirección pública:** en **Ajustes**, escriba la dirección donde quedó publicado el sistema
 (o use «Usar la dirección actual»). Sin ella no se emiten diplomas.
@@ -229,10 +233,29 @@ php tests/db_test.php
 
 | Prueba | Qué recorre | Comprobaciones |
 |---|---|:-:|
-| `smoke.sh` | Todas las pantallas por HTTP, de punta a punta: permisos, emisión, PDF, verificación pública, errores | 251 |
-| `db_test.php` | Reglas del modelo, restricciones de la base e importación | 74 |
+| `smoke.sh` | Todas las pantallas por HTTP, de punta a punta: permisos, emisión, PDF, verificación pública, errores | 247 |
+| `db_test.php` | Reglas del modelo, restricciones de la base e importación | 73 |
 
 `db_test.php` también sirve contra otra base: `DB_PORT=3308 DB_PASS=… php tests/db_test.php`.
+
+<details>
+<summary><b>Volver a una base limpia después de las pruebas</b></summary>
+
+<br>
+
+Las pruebas dejan registros con el prefijo `ZZ`. Para volver a la inicialización (con el contenedor
+del inicio rápido; **borra todo lo cargado**):
+
+```bash
+docker exec ucla-db mariadb -uroot -pucla_dev -e "DROP DATABASE ucla_system; CREATE DATABASE ucla_system CHARACTER SET utf8mb4"
+docker exec -i ucla-db mariadb -uroot -pucla_dev ucla_system < ucla_system.sql
+php database/migrate.php && php database/import_legacy.php
+```
+
+Los archivos cargados (firmas, logos, fondos y PDF) quedan en `storage/`: bórrelos también, salvo
+`storage/fonts`.
+
+</details>
 
 ## 📁 Estructura
 

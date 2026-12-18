@@ -105,7 +105,7 @@ Siguiente: fase 2, emisión de diplomas verificables. Plan en [PLAN_FASE_2.md](P
 - **Faltan datos que un diploma necesita**: fechas de inicio y fin, modalidad (presencial, virtual, mixta), créditos o unidades crédito, horas teóricas y prácticas, contenidos o competencias, calificación, condición (aprobado, asistió, participó, ponente, facilitador).
 - **Una sola persona responsable por estudio** (`Id_RA`). Un diploma suele llevar varias firmas: coordinador, decano, director de la unidad.
 - **No hay inscripción ni resultado**: `student_studies` existe, pero sin calificación, asistencia ni estado académico, y sin pantallas.
-- `Identification_Document` en `studies` no tiene sentido académico: es la cédula de una persona dentro del registro del curso.
+- `Identification_Document` en `studies` no tiene sentido académico: es la cédula de una persona dentro del registro del curso. *(Aclarado el 18-12-2026: es el número de registro del estudio; ver `MODELO_DATOS.md`.)*
 - Los nombres de las tablas (`academy`, `associates`, `unit_resources`) no corresponden al vocabulario institucional. Hay que definirlo: decanato, programa, coordinación, aval, ente coorganizador.
 
 ### 2.3 Mirada archivística

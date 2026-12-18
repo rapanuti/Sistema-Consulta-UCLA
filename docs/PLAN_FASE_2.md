@@ -74,7 +74,7 @@ Cada etapa termina con pruebas (`db_test.php`, `smoke.sh`) y un recorrido en el 
 ## Decisiones pendientes
 
 1. ~~¿"Academia" = organización aliada?~~ **Sí** (18-12-2026). Se fusionan; el número de la academia pasa a ser el código de la aliada.
-2. **¿Qué es el "Número de identificación" de cada estudio** (p. ej. 29762162)?
+2. ~~¿Qué es el "Número de identificación" de cada estudio?~~ **El número de registro del estudio** (18-12-2026): `cohorts.study_registration_number`, imprimible con `{registro_estudio}`.
 3. ~~Generador de PDF~~ **Dompdf con Composer** (18-12-2026).
-4. **Dominio público** de las páginas de verificación (va impreso en el QR y no debe cambiar).
+4. ~~Dominio público de las páginas de verificación~~ **Lo define quien instala el sistema, en Ajustes** (18-12-2026). Va impreso en el QR y no debe cambiar.
 5. ~~Cuántos dígitos de la cédula se muestran~~ **Los 3 últimos** (18-12-2026), `V-•••••162`.
