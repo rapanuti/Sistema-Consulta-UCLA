@@ -82,7 +82,7 @@ INSERT INTO `attached_units` (`Id_Units`, `Diminutive_Unit`, `Attached_Unit`, `D
 (10, 'DIC', 'DECANATO DE INGENIERÍA CIVIL', '2024-12-13', 'Active'),
 (11, 'DIN', 'DIRECCIÓN DE INVESTIGACIÓN', '2024-12-13', 'Active'),
 (12, 'REC', 'RECTORADO', '2024-12-13', 'Active'),
-(13, 'VAC', 'VIRRECTORADO ACADÉMICO', '2024-12-13', 'Active'),
+(13, 'VAC', 'VICERRECTORADO ACADÉMICO', '2024-12-13', 'Active'),
 (14, 'VAD', 'VICERRECTORADO ADMINISTRATIVO', '2024-12-14', 'Active');
 
 -- --------------------------------------------------------
