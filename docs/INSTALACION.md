@@ -4,7 +4,12 @@ Para el equipo que pone el sistema en un servidor de la UCLA. Para desarrollar e
 basta el **Inicio rápido** del [README](../README.md).
 
 Lleva entre una y dos horas. Al final hay una [lista de comprobación](#9-comprobación-final) para
-confirmar que todo quedó bien.
+confirmar que todo quedó bien, y las [pruebas que debe hacer la UCLA](#13-pruebas-de-aceptación-de-la-ucla)
+antes de emitir diplomas reales.
+
+> **Instálelo primero como piloto.** El sistema se probó completo en un equipo de desarrollo (servidor
+> de PHP y MariaDB 10.11). **Falta probar en un servidor real** las configuraciones de Apache y Nginx
+> del punto 7 y el envío de correo por SMTP. Esas pruebas le corresponden al personal de la UCLA.
 
 **Índice**
 
@@ -20,6 +25,7 @@ confirmar que todo quedó bien.
 10. [Respaldos](#10-respaldos)
 11. [Actualizaciones](#11-actualizaciones)
 12. [Problemas frecuentes](#12-problemas-frecuentes)
+13. [Pruebas de aceptación de la UCLA](#13-pruebas-de-aceptación-de-la-ucla)
 
 ---
 
@@ -296,6 +302,9 @@ Reinicie Apache o PHP-FPM después de cambiarlo.
 1. Abra el dominio. Lleva al inicio de sesión.
 2. Entre con el usuario inicial: **`root`**, clave **`root`**. El sistema **obliga a cambiarla** antes
    de abrir cualquier otra pantalla: use una frase larga y guárdela en un gestor de contraseñas.
+   Esa clave inicial es pública (está en el README): **cámbiela antes de abrir el dominio al público**.
+   En **Usuarios**, póngale también un correo real: viene sin uno válido y, sin él, `root` no puede
+   recuperar su contraseña.
 3. En **Ajustes**, escriba la **dirección pública** (el dominio con `https://`) o pulse «Usar la
    dirección actual». Sin ella, el sistema no emite diplomas.
 4. En **Usuarios**, cree una cuenta **personal** para cada administrador y para cada persona que
@@ -303,12 +312,14 @@ Reinicie Apache o PHP-FPM después de cambiarlo.
    donde recupera su contraseña si la olvida. Después, entre con la cuenta
    de otro administrador y desactive `root`, o guárdela solo para emergencias. (El sistema no deja
    desactivar la propia cuenta ni al único administrador.)
-5. Cargue lo que necesita cada diploma:
+5. En **Catálogos**, revise los nombres de las organizaciones: vienen en mayúsculas y **sin tildes**
+   («TECNOLOGIA») y se imprimen tal cual en el diploma. Corríjalos antes de emitir.
+6. Cargue lo que necesita cada diploma:
    - **Logos**: el de la UCLA, el de cada organización y el de cada aliada.
    - **Firmantes**: nombre, cargo e imagen de la firma.
    - **Libros de registro**: uno abierto por organización que vaya a emitir.
    - **Aliadas**, si las hay, con su código y sus usuarios.
-6. Antes de entregar diplomas reales, emita **uno de prueba** con el diseño oficial y que lo revise
+7. Antes de entregar diplomas reales, emita **uno de prueba** con el diseño oficial y que lo revise
    quien firma. Luego anúlelo con el motivo «Prueba».
 
 ## 9. Comprobación final
@@ -396,3 +407,43 @@ del día y revise el error antes de reintentar.
 | El QR lleva a `localhost` o a otra dirección | Dirección pública mal definida | **Ajustes**, antes de emitir diplomas reales |
 | No llega el correo de recuperación | SMTP mal configurado o remitente no autorizado | Busque «No se pudo enviar el correo» en el log de PHP; revise `MAIL_*`, el puerto y la carpeta de no deseado |
 | «La recuperación por correo todavía no está activada» | Falta `MAIL_HOST` o la dirección pública | Complete `MAIL_*` en `.env` y la dirección en **Ajustes** |
+
+## 13. Pruebas de aceptación de la UCLA
+
+Las hace el personal de la UCLA en su servidor, con datos de prueba y **antes de emitir diplomas
+reales**. Anote quién hizo cada una y la fecha. Si alguna falla, no pase a producción.
+
+**Servidor** (quien instala)
+
+- [ ] Las comprobaciones del [punto 9](#9-comprobación-final) responden lo indicado; sobre todo, `.env` y
+      `storage/` dan 404.
+- [ ] El sitio abre con `https://` y sin avisos del navegador.
+- [ ] Se restauró un respaldo en otra base y el sistema abrió con esos datos.
+
+**Acceso** (un administrador)
+
+- [ ] `root` / `root` ya no funciona.
+- [ ] «¿Olvidó su contraseña?» envía el correo a una cuenta real de la UCLA, llega a la bandeja de
+      entrada (no a «no deseado») y el enlace abre el dominio correcto.
+- [ ] Con el enlace se cambia la clave; la anterior deja de funcionar y el enlace no sirve otra vez.
+- [ ] Un usuario de un decanato no puede abrir **Usuarios** ni **Ajustes**.
+
+**Diplomas** (personal del decanato)
+
+- [ ] Se registra un programa y una cohorte, y se cargan participantes a mano y con la planilla CSV.
+- [ ] Se prepara el diseño oficial, con su fondo, sus logos y las firmas.
+- [ ] Se emite un diploma de prueba: nombre, tildes, cédula, fechas, libro, folio y renglón correctos.
+- [ ] Quien no aprobó no recibe diploma.
+- [ ] Si hay una aliada, su usuario rechaza un diploma con motivo y avala otro.
+
+**Verificación** (cualquier persona, desde un teléfono)
+
+- [ ] El diploma **impreso** se escanea y el QR abre la página con «Diploma válido».
+- [ ] Un código inventado responde que no existe.
+- [ ] Al anular el diploma de prueba, la página muestra «Diploma anulado».
+
+**Decisiones de la UCLA**
+
+- [ ] Quien firma aprobó el diseño impreso.
+- [ ] Se confirmó si el diploma necesita **reverso**: hoy el sistema genera una sola cara.
+- [ ] La dirección pública es la definitiva: va impresa en el QR y no debe cambiar después.
