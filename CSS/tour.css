@@ -21,6 +21,7 @@
   outline: none;
 }
 .tour-frame {
+  margin: 0 auto;
   border: 0.5px solid rgba(0, 0, 0, 0.16);
   border-radius: 12px;
   overflow: hidden;

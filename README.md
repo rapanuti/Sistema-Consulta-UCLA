@@ -125,7 +125,7 @@ así que su PDF se puede volver a dibujar idéntico aunque después cambien los 
 | Ajustes | Dirección pública del QR, definida por quien instala el sistema | ✅ |
 | Acceso seguro | Cambio obligatorio de la clave inicial, bloqueo tras intentos fallidos, cambio de la propia contraseña y recuperación por correo con enlace de un solo uso | ✅ |
 | Estudiantes | Búsqueda por cédula, nombre o correo; ficha con inscripciones y diplomas; corrección de datos | ✅ |
-| Ayuda | Recorridos animados por tarea (sin video: réplica de la pantalla, cursor y subtítulos) y botón «¿Cómo se hace?» en cada pantalla: inscribir participantes (con carga masiva por planilla), diseñar el diploma, preparar y emitir, avalar (aliadas), buscar y corregir un estudiante, y verificar un diploma. Este último también es público (`Verify_Guide.php`), enlazado desde Verificar y Buscar | ✅ |
+| Ayuda | Recorridos animados por tarea (sin video: réplica de la pantalla, cursor y subtítulos) y botón «¿Cómo se hace?» en las pantallas principales: inscribir participantes (con carga masiva por planilla), diseñar el diploma, preparar y emitir, avalar (aliadas), buscar y corregir un estudiante, y verificar un diploma. Este último también es público (`Verify_Guide.php`), enlazado desde Verificar y Buscar | ✅ |
 
 > [!IMPORTANT]
 > **Al instalarlo**, un administrador debe definir la **dirección pública** del sistema en

@@ -25,7 +25,7 @@ page_start($tour['title'] ?? 'Ayuda', 'help', ['css' => ['CSS/tour.css'], 'js' =
 <?php if ($tour === null): ?>
                 <h2 class="mb-1">Ayuda</h2>
                 <p class="text-muted mb-4">Recorridos cortos que muestran, paso a paso y sobre la pantalla, cómo se hace cada tarea.
-                    También se abren con el botón <span class="text-nowrap"><i class="bx bx-help-circle"></i> ¿Cómo se hace?</span> de cada pantalla.</p>
+                    También se abren con el botón <span class="text-nowrap"><i class="bx bx-help-circle"></i> ¿Cómo se hace?</span> de las pantallas principales.</p>
                 <div class="row g-3">
 <?php foreach (help_tours() as $k => $t): ?>
                     <div class="col-md-6 col-lg-4">

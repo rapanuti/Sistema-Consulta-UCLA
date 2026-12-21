@@ -18,6 +18,7 @@
     const tour = JSON.parse(root.querySelector('script[type="application/json"]').textContent);
     const steps = tour.steps;
     const viewport = root.querySelector('.tour-viewport');
+    const frame = root.querySelector('.tour-frame');
     const stage = root.querySelector('.tour-stage');
     const screens = stage.querySelector('.tour-screens');
     const original = screens.innerHTML;
@@ -40,14 +41,56 @@
     let timers = [];
     let scale = 1;
 
-    // ---------- Tamaño: la réplica se dibuja a 1000×640 y se escala al ancho disponible ----------
+    // ---------- Tamaño: la réplica se dibuja a 1000×640 y se escala al ancho disponible y al alto de la
+    // ventana, para que la réplica, el subtítulo y los controles se vean juntos sin desplazar la página ----------
+    const GAP = 12;
+    function fixedTop() {
+        const header = document.querySelector('header');
+        const position = header ? getComputedStyle(header).position : '';
+        return position === 'fixed' || position === 'sticky' ? header.offsetHeight : 0;
+    }
+    // Reserva el alto del subtítulo más largo: así el cuadro no cambia de tamaño entre un paso y otro.
+    function reserveCaption() {
+        const probe = caption.cloneNode(false);
+        probe.removeAttribute('aria-live');
+        probe.style.minHeight = '0';
+        caption.hidden = true;
+        caption.after(probe);
+        let tallest = 0;
+        steps.forEach(function (step) {
+            probe.textContent = step.caption;
+            tallest = Math.max(tallest, probe.offsetHeight);
+        });
+        probe.remove();
+        caption.hidden = false;
+        caption.style.minHeight = tallest + 'px';
+    }
     function fit() {
-        scale = Math.min(1, viewport.clientWidth / WIDTH);
+        const border = frame.offsetWidth - frame.clientWidth;
+        const top = fixedTop();
+        const byWidth = (root.clientWidth - border) / WIDTH;
+        frame.style.maxWidth = '';
+        // Dos vueltas: el ancho del cuadro cambia las líneas del subtítulo, y estas, el alto disponible.
+        for (let i = 0; i < 2; i++) {
+            reserveCaption();
+            const chrome = frame.offsetHeight - viewport.offsetHeight;
+            const byHeight = (window.innerHeight - top - chrome - GAP * 2) / HEIGHT;
+            scale = Math.min(1, byWidth, Math.max(0.45, byHeight));
+            frame.style.maxWidth = Math.floor(WIDTH * scale) + border + 'px';
+        }
+        reserveCaption();
+        frame.style.scrollMargin = (top + GAP) + 'px 0 ' + GAP + 'px';
         stage.style.transform = 'scale(' + scale + ')';
         viewport.style.height = Math.round(HEIGHT * scale) + 'px';
         if (index >= 0) place(steps[index], false);
     }
-    new ResizeObserver(fit).observe(viewport);
+    // Se observa el contenedor, no el cuadro: el cuadro cambia de ancho aquí mismo.
+    new ResizeObserver(fit).observe(root);
+    window.addEventListener('resize', fit);
+    // Baja la página solo lo necesario para que se vea el cuadro completo.
+    function reveal() {
+        frame.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+    }
 
     // ---------- Operaciones sobre la réplica ----------
     function each(selector, fn) {
@@ -169,6 +212,7 @@
             setPlaying(false);
             return;
         }
+        reveal();
         const restart = index < 0 || root.classList.contains('is-finished');
         setPlaying(true);
         if (restart) {
@@ -192,7 +236,7 @@
             clearTimers();
             setPlaying(false);
             goTo(Number(link.dataset.tourGoto));
-            root.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+            reveal();
         });
     });
 
@@ -201,4 +245,5 @@
     goTo(0, 'still');
     setPlaying(false);
     btnPlay.querySelector('span').textContent = 'Reproducir';
+    reveal();
 })();
