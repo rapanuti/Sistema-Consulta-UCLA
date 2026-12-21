@@ -312,8 +312,8 @@ Reinicie Apache o PHP-FPM después de cambiarlo.
    donde recupera su contraseña si la olvida. Después, entre con la cuenta
    de otro administrador y desactive `root`, o guárdela solo para emergencias. (El sistema no deja
    desactivar la propia cuenta ni al único administrador.)
-5. En **Catálogos**, revise los nombres de las organizaciones: vienen en mayúsculas y **sin tildes**
-   («TECNOLOGIA») y se imprimen tal cual en el diploma. Corríjalos antes de emitir.
+5. En **Catálogos**, revise los nombres de las organizaciones: se imprimen tal cual en el diploma.
+   Corrija lo que haga falta antes de emitir.
 6. Cargue lo que necesita cada diploma:
    - **Logos**: el de la UCLA, el de cada organización y el de cada aliada.
    - **Firmantes**: nombre, cargo e imagen de la firma.
