@@ -723,6 +723,60 @@ if [ -n "${login_again:-}" ]; then
     curl -s -b "$JAR" -c "$JAR" -o /dev/null --data-urlencode "csrf_token=$t" --data-urlencode "User=$TEST_USER" --data-urlencode "Password=$TEST_PASS" "$BASE_URL/Configuration/Login.php"
 fi
 
+echo "Recuperación de contraseña"
+if grep -qE '^MAIL_DRIVER=log' .env 2>/dev/null; then
+    RU="R$TAG"
+    RMAIL="$(echo "r$TAG" | tr 'A-Z' 'a-z')@example.com"
+    q "INSERT INTO users (User, User_Name, User_LastName, Email, Password, Level, Date, Status) VALUES (?, 'RECUPERA', 'PRUEBA', ?, ?, '2', CURDATE(), 'Active')" \
+        "$RU" "$RMAIL" "$(php -r 'echo password_hash("Vieja-Clave-1", PASSWORD_DEFAULT);')" > /dev/null
+    RID="$(q "SELECT Id_User FROM users WHERE User = ?" "$RU")"
+    RJAR="$(mktemp)"
+    rm -rf storage/mail
+    rget() { curl -s -b "$RJAR" -c "$RJAR" -o "$PAGE" -w '%{http_code} %{redirect_url}' "$BASE_URL/$1"; }
+    rcsrf() { rget "$1" > /dev/null; grep -o 'name="csrf_token" value="[a-f0-9]*"' "$PAGE" | head -1 | sed 's/.*value="//; s/"//'; }
+    # El token CSRF es el de la sesión: se toma del inicio de sesión (tras un pedido, la recuperación muestra el aviso, sin formulario).
+    forgot() { curl -s -b "$RJAR" -c "$RJAR" -o /dev/null -w '%{redirect_url}' --data-urlencode "csrf_token=$(rcsrf Login.php)" --data-urlencode "login=$1" "$BASE_URL/Configuration/Process_Forgot.php"; }
+    mails() { ls storage/mail 2>/dev/null | wc -l | tr -d ' '; }
+    last_link() { grep -ho 'Reset_Password.php?token=[a-f0-9]*' "$(ls -t storage/mail/*.eml | head -1)"; }
+    reset() { curl -s -b "$RJAR" -c "$RJAR" -o /dev/null -w '%{redirect_url}' --data-urlencode "csrf_token=$(rcsrf "$1")" --data-urlencode "token=${1##*=}" \
+        --data-urlencode "new_password=$2" --data-urlencode "confirm_password=$3" "$BASE_URL/Configuration/Process_Reset.php"; }
+
+    rget Login.php > /dev/null
+    check "El inicio de sesión enlaza la recuperación" "$(grep -c 'Forgot_Password.php' "$PAGE")" "1"
+    check "La pantalla de recuperación carga" "$(rget Forgot_Password.php | cut -d' ' -f1)|$(grep -c 'Process_Forgot.php' "$PAGE")" "200|1"
+    check "Un usuario inexistente recibe la misma respuesta y ningún correo" \
+        "$(forgot "noexiste$TAG")|$(rget Forgot_Password.php > /dev/null; grep -c 'Revise su correo' "$PAGE")|$(mails)" "$BASE_URL/Forgot_Password.php|1|0"
+    forgot "$RMAIL" > /dev/null
+    LINK1="$(last_link)"
+    check "Se envía un enlace al correo del usuario" "$(mails)|$(echo "$LINK1" | grep -c '^Reset_Password.php?token=[a-f0-9]\{64\}$')" "1|1"
+    check "En la base queda solo la huella del enlace" "$(q "SELECT COUNT(*) FROM password_resets WHERE token_hash = ?" "${LINK1##*=}")|$(q "SELECT COUNT(*) FROM password_resets WHERE token_hash = SHA2(?, 256)" "${LINK1##*=}")" "0|1"
+    sleep 1
+    forgot "$RU" > /dev/null
+    LINK2="$(last_link)"
+    check "Pedir otro enlace anula el anterior" "$(rget "$LINK1" > /dev/null; grep -c 'Enlace no válido' "$PAGE")|$(rget "$LINK2" > /dev/null; grep -c 'Process_Reset.php' "$PAGE")" "1|1"
+    check "Una contraseña débil se rechaza y el enlace sigue sirviendo" \
+        "$(reset "$LINK2" 1234567890 1234567890)|$(q "SELECT COUNT(*) FROM password_resets WHERE user_id = ? AND used_at IS NULL" "$RID")" "$BASE_URL/$LINK2|1"
+    NEWPASS="Clave-Nueva-$RANDOM-ok"
+    check "Con el enlace se elige la contraseña nueva" "$(reset "$LINK2" "$NEWPASS" "$NEWPASS")" "$BASE_URL/Login.php"
+    check "La contraseña nueva queda guardada con hash" \
+        "$(php -r 'echo password_verify($argv[1], $argv[2]) ? "sí" : "no";' "$NEWPASS" "$(q "SELECT Password FROM users WHERE Id_User = ?" "$RID")")" "sí"
+    check "El enlace no sirve dos veces" "$(rget "$LINK2" > /dev/null; grep -c 'Enlace no válido' "$PAGE")" "1"
+    check "Un enlace inventado no sirve" "$(rget "Reset_Password.php?token=$(printf '0%.0s' {1..64})" > /dev/null; grep -c 'Enlace no válido' "$PAGE")" "1"
+    check "Queda en la auditoría" "$(q "SELECT COUNT(*) FROM audit_log WHERE entity = 'users' AND entity_id = ? AND action IN ('password_reset_requested', 'password_reset')" "$RID")" "3"
+    before="$(mails)"
+    forgot "$RU" > /dev/null; forgot "$RU" > /dev/null
+    check "Más de 3 pedidos por hora no envían más correos" "$(( $(mails) - before ))" "1"
+    q "UPDATE users SET Status = 'Inactive' WHERE Id_User = ?" "$RID" > /dev/null
+    q "DELETE FROM password_resets WHERE user_id = ?" "$RID" > /dev/null
+    before="$(mails)"
+    forgot "$RU" > /dev/null
+    check "Una cuenta inactiva no recibe enlace" "$(( $(mails) - before ))" "0"
+    rm -f "$RJAR"
+    rm -rf storage/mail
+else
+    echo "  (omitida: requiere MAIL_DRIVER=log en .env)"
+fi
+
 echo "Cierre de sesión"
 check "Cerrar sesión por GET no la cierra" "$(get PHP/Sign_Out.php)" "302 $BASE_URL/PHP/Dashboard.php"
 post PHP/Sign_Out.php > /dev/null

@@ -64,6 +64,10 @@ try {
             $params[] = password_hash($newPassword, PASSWORD_DEFAULT);
         }
         db_run("UPDATE users SET $set WHERE Id_User = ?", [...$params, $id]);
+        if ($newPassword !== null) {
+            // Una contraseña nueva anula los enlaces de recuperación pendientes.
+            db_run('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL', [$id]);
+        }
         audit('update', 'users', $id, array_intersect_key($before, $v), $v + ($newPassword !== null ? ['password_changed' => true] : []));
         return (int) $id;
     });

@@ -13,7 +13,7 @@ y permite que cualquiera compruebe en segundos si un diploma es auténtico.
 ![MariaDB 10.4+](https://img.shields.io/badge/MariaDB-10.4%2B-003545?logo=mariadb&logoColor=white)
 ![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
 ![Sin framework](https://img.shields.io/badge/framework-ninguno-lightgrey)
-![Pruebas](https://img.shields.io/badge/pruebas-377%20comprobaciones-2ea44f)
+![Pruebas](https://img.shields.io/badge/pruebas-391%20comprobaciones-2ea44f)
 
 [Funcionalidades](#-funcionalidades) ·
 [Cómo funciona](#-cómo-funciona) ·
@@ -123,7 +123,7 @@ así que su PDF se puede volver a dibujar idéntico aunque después cambien los 
 | Logos | UCLA, organizaciones y aliadas | ✅ |
 | Retiro de lo heredado | Catálogos y programas en el modelo nuevo | ✅ |
 | Ajustes | Dirección pública del QR, definida por quien instala el sistema | ✅ |
-| Acceso seguro | Cambio obligatorio de la clave inicial, bloqueo tras intentos fallidos y cambio de la propia contraseña | ✅ |
+| Acceso seguro | Cambio obligatorio de la clave inicial, bloqueo tras intentos fallidos, cambio de la propia contraseña y recuperación por correo con enlace de un solo uso | ✅ |
 | Estudiantes | Búsqueda por cédula, nombre o correo; ficha con inscripciones y diplomas; corrección de datos | ✅ |
 | Ayuda | Recorridos animados por tarea (sin video: réplica de la pantalla, cursor y subtítulos) y botón «¿Cómo se hace?» en cada pantalla: inscribir participantes (con carga masiva por planilla), diseñar el diploma, preparar y emitir, avalar (aliadas), buscar y corregir un estudiante, y verificar un diploma. Este último también es público (`Verify_Guide.php`), enlazado desde Verificar y Buscar | ✅ |
 
@@ -209,6 +209,8 @@ Variables de `.env`:
 | `APP_DEBUG` | `1` solo en desarrollo: muestra el detalle de los errores |
 | `APP_KEY` | Texto largo al azar, propio de cada instalación |
 | `APP_TIMEZONE` | Zona horaria de las fechas de emisión (`America/Caracas` por defecto) |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_FROM_NAME` | Correo SMTP para recuperar contraseñas. Sin `MAIL_HOST`, la recuperación queda desactivada |
+| `MAIL_DRIVER` | `log` guarda los correos en `storage/mail/` en vez de enviarlos (solo desarrollo y pruebas) |
 
 ## 🧰 Operación
 
@@ -246,7 +248,7 @@ php tests/db_test.php
 
 | Prueba | Qué recorre | Comprobaciones |
 |---|---|:-:|
-| `smoke.sh` | Todas las pantallas por HTTP, de punta a punta: permisos, emisión, PDF, verificación pública, errores | 304 |
+| `smoke.sh` | Todas las pantallas por HTTP, de punta a punta: permisos, emisión, PDF, verificación pública, errores | 318 |
 | `db_test.php` | Reglas del modelo, restricciones de la base e importación | 73 |
 
 `db_test.php` también sirve contra otra base: `DB_PORT=3308 DB_PASS=… php tests/db_test.php`.
@@ -273,7 +275,8 @@ Los archivos cargados (firmas, logos, fondos y PDF) quedan en `storage/`: bórre
 ## 📁 Estructura
 
 ```text
-├── Login.php · Verify.php · Search.php · Verify_Guide.php   Inicio de sesión y páginas públicas
+├── Login.php · Forgot_Password.php · Reset_Password.php   Inicio de sesión y recuperación de la contraseña
+├── Verify.php · Search.php · Verify_Guide.php   Páginas públicas
 ├── PHP/              Pantallas del panel y del portal de aliadas
 ├── Configuration/    Procesadores de formularios (solo POST con token CSRF)
 ├── includes/         Arranque, permisos, auditoría, errores y lógica de cada pantalla

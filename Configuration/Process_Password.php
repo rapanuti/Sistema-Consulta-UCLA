@@ -52,6 +52,7 @@ if ($errors) {
 try {
     with_transaction(function () use ($id, $new): void {
         db_run('UPDATE users SET Password = ?, must_change_password = 0 WHERE Id_User = ?', [password_hash($new, PASSWORD_DEFAULT), $id]);
+        db_run('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL', [$id]);
         audit('password_change', 'users', $id, null, ['password_changed' => true], $id);
     });
 } catch (Throwable $e) {

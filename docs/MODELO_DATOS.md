@@ -66,6 +66,7 @@ erDiagram
 | `registry_books` | Libros de registro de títulos | Número de libro único por organización; uno solo abierto a la vez (`open_organization_id`, migración 008) |
 | `certificates` | Diplomas emitidos | Ver abajo |
 | `audit_log` | Quién hizo qué, cuándo, desde dónde, con valor anterior y nuevo | **No se modifica ni se borra** (triggers) |
+| `password_resets` | Enlaces para recuperar la contraseña (migración 011) | Solo la **huella SHA-256** del enlace; vence en 60 minutos, sirve una vez y se anula al pedir otro o al cambiar la contraseña |
 
 ### Certificados como documento de archivo
 

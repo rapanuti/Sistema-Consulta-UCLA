@@ -8,8 +8,9 @@
         "ext-gd": "*",
         "ext-mbstring": "*",
         "ext-mysqli": "*",
+        "chillerlan/php-qrcode": "^5.0",
         "dompdf/dompdf": "^3.1",
-        "chillerlan/php-qrcode": "^5.0"
+        "phpmailer/phpmailer": "^7.5"
     },
     "config": {
         "platform": {

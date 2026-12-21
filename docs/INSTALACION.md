@@ -115,6 +115,15 @@ PUBLIC_BASE_URL=
 
 LINKEDIN_ORGANIZATION_ID=
 SESSION_IDLE_MINUTES=120
+
+# Correo para «¿Olvidó su contraseña?» (SMTP de la UCLA o de un servicio de envío)
+MAIL_HOST=<servidor SMTP, p. ej. smtp.ucla.edu.ve>
+MAIL_PORT=587
+MAIL_ENCRYPTION=tls
+MAIL_USERNAME=<usuario SMTP>
+MAIL_PASSWORD=<contraseña SMTP>
+MAIL_FROM=<remitente, p. ej. no-responder@ucla.edu.ve>
+MAIL_FROM_NAME=Diplomas UCLA
 ```
 
 Para generar `APP_KEY`:
@@ -125,6 +134,10 @@ php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
 
 - `APP_DEBUG` debe quedar en `0`: con `1`, cualquier error muestra detalles internos en pantalla.
 - `.env` tiene contraseñas: que solo lo lean su dueño y el servidor web (punto 6).
+- **Correo:** sin `MAIL_HOST`, la recuperación de contraseña queda desactivada y la pantalla
+  «¿Olvidó su contraseña?» indica pedir una clave nueva a un administrador. Use un remitente que el
+  servidor SMTP autorice (con SPF y DKIM del dominio), o los correos llegarán a «no deseado».
+  Los enlaces que se envían usan la dirección pública de **Ajustes**: defínala primero (punto 8).
 
 ## 5. Cargar la base
 
@@ -286,7 +299,8 @@ Reinicie Apache o PHP-FPM después de cambiarlo.
 3. En **Ajustes**, escriba la **dirección pública** (el dominio con `https://`) o pulse «Usar la
    dirección actual». Sin ella, el sistema no emite diplomas.
 4. En **Usuarios**, cree una cuenta **personal** para cada administrador y para cada persona que
-   vaya a trabajar en el sistema, con los permisos de su organización. Después, entre con la cuenta
+   vaya a trabajar en el sistema, con los permisos de su organización y **un correo real**: es por
+   donde recupera su contraseña si la olvida. Después, entre con la cuenta
    de otro administrador y desactive `root`, o guárdela solo para emergencias. (El sistema no deja
    desactivar la propia cuenta ni al único administrador.)
 5. Cargue lo que necesita cada diploma:
@@ -315,6 +329,7 @@ En el sistema:
 
 - [ ] Inició sesión con `root` y el sistema obligó a cambiar la clave.
 - [ ] **Ajustes** muestra la dirección pública con `https://`, sin aviso de dirección local.
+- [ ] «¿Olvidó su contraseña?» envió el enlace a un usuario de prueba, y con él se cambió la clave.
 - [ ] Un diploma de prueba se emitió, su PDF se descarga y el QR abre la página de verificación.
 - [ ] La búsqueda pública por cédula muestra el diploma de prueba.
 - [ ] Hay un respaldo programado (punto 10) y ya se probó restaurarlo.
@@ -379,3 +394,5 @@ del día y revise el error antes de reintentar.
 | La fecha de emisión sale con un día de más | Zona horaria | `APP_TIMEZONE=America/Caracas` en `.env` |
 | «Demasiados intentos fallidos» | 5 claves erróneas en 15 minutos | Esperar 15 minutos, o borrar `storage/ratelimit/` |
 | El QR lleva a `localhost` o a otra dirección | Dirección pública mal definida | **Ajustes**, antes de emitir diplomas reales |
+| No llega el correo de recuperación | SMTP mal configurado o remitente no autorizado | Busque «No se pudo enviar el correo» en el log de PHP; revise `MAIL_*`, el puerto y la carpeta de no deseado |
+| «La recuperación por correo todavía no está activada» | Falta `MAIL_HOST` o la dirección pública | Complete `MAIL_*` en `.env` y la dirección en **Ajustes** |
