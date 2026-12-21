@@ -101,7 +101,7 @@
     function fit() {
         const page = viewport.querySelector('.diploma');
         const [w, h] = pageDims();
-        state.scale = Math.min(1.5, viewport.parentElement.clientWidth / (w * PX_PER_MM));
+        state.scale = Math.min(1.5, viewport.clientWidth / (w * PX_PER_MM));
         page.style.transform = 'scale(' + state.scale + ')';
         viewport.style.height = (h * PX_PER_MM * state.scale) + 'px';
     }
